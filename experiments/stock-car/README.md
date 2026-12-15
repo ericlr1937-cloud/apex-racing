@@ -1,5 +1,22 @@
 # APEX 车库 · 源码
 
+## 第二十六版 ·《入巷》· 2026 年 12 月 15 日
+
+[九格分镜](../../output/stock-car/APEX-Into-the-Lane.jpg) · [换车前后四帧](../../output/stock-car/APEX-Into-the-Lane-Cut.jpg) · [本机成片](../../output/stock-car/APEX-Into-the-Lane.mp4)
+
+镜头从上海站主直道追到迈凯伦右前轮。第 3.75 秒，一根立柱擦过镜头，画面在第 89 和 90 帧之间切到红色 911 的右前轮（从第 0 帧起算）。[两段摄影机轨迹](relay.ts)将轮心对在画面中央，按轮胎半径调整拍摄距离，切点两侧轮速都设为每秒 20 弧度。镜头拉开，911 在湿石路上掠过机位，穿过拱门。[这条小巷](relay-alley.ts)是虚构片场，目前只用于离线拍摄。驾驶地图与实时回放保持第二十五版。
+
+[声音与合成](relay-film.py)在第 3.16 秒开始引入 911 的合成引擎声和墙面回声，保留赛道引擎声到第 4.22 秒。开头混入 rfhache 的 2007 年巴西站录音。成片元数据包含模型和录音的作者、来源及加工说明，另见[素材声明](../../output/stock-car/模型与环境素材声明.md)。
+
+在仓库根目录运行过 `npm ci` 后，在本目录执行以下两条命令。需 Chrome、FFmpeg、ffprobe、Python 3.10 或更高版本及 NumPy。拍摄脚本直接读取本仓库的素材，无需另开预览服务。可把第一条的 `render` 换成 `proof`，只出关键帧供检查。
+
+```sh
+CROSSCUT_DIR=/tmp/apex26-relay node crosscut.cjs render relay
+python3 relay-film.py /tmp/apex26-relay ../../output/stock-car/APEX-Into-the-Lane.mp4
+```
+
+本机完成全片解码并检查切点。成片为 12 秒、1920×1080、24 fps、BT.709 和 48 kHz 双声道 AAC。288 帧中未检出黑帧或连续重复帧。类型检查、驾驶和车库测试、路线与比赛计时测试及原有城市、山路的关键帧渲染通过。
+
 ## 第二十五版 · 海湾大道与《三条路》 · 2026 年 12 月 15 日
 
 [独立私有仓库](https://github.com/ericlr1937-cloud/apex-racing) · [911 近景对照，左旧右新](../../output/stock-car/APEX-911-Finish-compare.jpg) · [海湾大道沿途截图](../../output/stock-car/APEX-Harbour-Lap.jpg)

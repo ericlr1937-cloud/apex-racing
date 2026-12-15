@@ -30,7 +30,8 @@ npm run test:city
 
 ## 文件与素材
 
-- [开发记录与影片制作步骤](experiments/stock-car/README.md)收录上海站 48 秒回放与《三条路》18 秒成片的重建方法。生成的 HTML、大型影片、旧版对照图和压缩包只留在演示机，历史链接可能指向这些本地文件。
+- [《入巷》九格分镜](output/stock-car/APEX-Into-the-Lane.jpg)和[切点前后四帧](output/stock-car/APEX-Into-the-Lane-Cut.jpg)展示了从上海站的迈凯伦前轮接到老街红色 911 的镜头。小巷是为这段影片单独搭建的布景。
+- [开发记录与影片制作步骤](experiments/stock-car/README.md)收录《入巷》12 秒短片、上海站 48 秒回放与《三条路》18 秒成片的重建方法。生成的 HTML、大型影片、旧版对照图和压缩包只留在演示机，历史链接可能指向这些本地文件。
 - [操作说明](output/stock-car/车库说明.md)和[模型、环境、录音署名](output/stock-car/模型与环境素材声明.md)随素材保存。更新素材清单请改 [sources.mjs](experiments/stock-car/sources.mjs)，重新运行构建。
 - [路线资料](output/stock-car/assets/routes/README.md)记录 14 条外部路线和原始资料来源。海湾大道和椭圆试车场由项目设计。上海和滨水街区的建筑为视觉近似。短片中的城市道路和山路是独立的拍摄场景。
 

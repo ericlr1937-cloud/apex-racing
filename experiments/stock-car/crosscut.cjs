@@ -1,5 +1,5 @@
-// NODE_PATH=… node experiments/stock-car/crosscut.cjs proof|render [city|mountain]
-// Reuses APEX's static asset server. The film set and Basis URLs exist only in the capture tab.
+// node experiments/stock-car/crosscut.cjs proof|render [city|mountain|relay|straight|lane]
+// Serve only the assets in this checkout. The film set exists only in the capture tab.
 const { chromium } = require('playwright')
 const { build } = require('esbuild')
 const path = require('node:path')
@@ -15,6 +15,11 @@ const render = process.argv[2] === 'render'
 const basis = path.resolve(path.dirname(require.resolve('three')), '../examples/jsm/libs/basis')
 const ff = ['-v', 'error', '-y']
 const tags = ['-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-color_range','tv']
+const relay = ['straight','lane']
+const takes = {
+  straight: [0,90,[0,18,36,52,63,72,80,84,86,87,88,89]],
+  lane: [90,288,[90,91,92,93,95,100,108,114,120,132,144,153,162,174,182,190,196,202,206,210,217,225,234,246,260,271,283,287]]
+}
 
 async function shoot(browser, bundle, set) {
   const errors = []
@@ -28,6 +33,12 @@ async function shoot(browser, bundle, set) {
   await page.route('**/basis/basis_transcoder.*', route => route.fulfill({
     path: path.join(basis, path.basename(route.request().url()))
   }))
+  const assets = path.resolve(__dirname,'../../output/stock-car/assets')
+  await page.route(origin + '/assets/**', route => {
+    const filename = path.resolve(assets, new URL(route.request().url()).pathname.slice(8))
+    assert(filename.startsWith(assets + path.sep))
+    return route.fulfill({ path: filename })
+  })
   await page.route(origin + '/crosscut.html*', route => route.fulfill({
     contentType: 'text/html', body: '<!doctype html><link rel="icon" href="data:,"><body></body>'
   }))
@@ -44,10 +55,13 @@ async function shoot(browser, bundle, set) {
   ], { stdio: ['pipe','ignore','inherit'] })
   const closed = encoder && once(encoder, 'close')
   try {
-    for (let n = 0; n < 144; n++) {
-      if (!render && ![0,24,47].includes(n % 48) && n !== 65) continue
+    const [start,end,proof] = takes[set] || [0,144,null]
+    for (let n = start; n < end; n++) {
+      if (!render && (proof ? !proof.includes(n) : ![0,24,47].includes(n % 48) && n !== 65)) continue
       const macro = set === 'city' ? n >= 48 && n < 96 : n < 48
-      const samples = render ? (macro ? 16 : 9) : 4
+      const seam = Math.abs(n + .5 - 90) < 3
+      const samples = proof ? (seam ? 48 : render ? (n <= 123 || n >= 188 && n <= 218 ? 28 : 18) : 5)
+        : render ? (macro ? 16 : 9) : 4
       const data = await page.evaluate(([frame,count]) => window.expose(frame,count), [n,samples])
       if (errors.length) throw Error(errors.join('\n'))
       const bytes = Buffer.from(data, 'base64')
@@ -67,7 +81,7 @@ async function shoot(browser, bundle, set) {
     const streams = JSON.parse(execFileSync('ffprobe', ['-v','error','-show_streams','-of','json',src])).streams
     const [v] = streams
     assert.deepEqual([streams.length,v.codec_name,v.width,v.height,v.r_frame_rate,v.nb_frames,v.color_space],
-      [1,'h264',1920,1080,'24/1','144','bt709'])
+      [1,'h264',1920,1080,'24/1',String(takes[set] ? takes[set][1]-takes[set][0] : 144),'bt709'])
     execFileSync('ffmpeg',[...ff,'-xerror','-i',src,'-f','null','-'])
     execFileSync('ffmpeg',[...ff,'-i',src,'-vf',
       "select='eq(mod(n,48),0)+eq(mod(n,48),24)+eq(mod(n,48),47)',scale=640:360,tile=3x3",
@@ -84,8 +98,11 @@ async function main() {
   })
   const browser = await chromium.launch({channel: 'chrome', args: ['--enable-unsafe-swiftshader']})
   try {
-    for (const set of ['city','mountain']) {
-      if (!process.argv[3] || process.argv[3] === set) await shoot(browser, result.outputFiles[0].text, set)
+    const choice = process.argv[3]
+    const sets = !choice ? ['city','mountain'] : choice==='relay' ? relay : [choice]
+    for (const set of sets) {
+      assert(['city','mountain',...relay].includes(set))
+      await shoot(browser, result.outputFiles[0].text, set)
     }
   } finally {
     await browser.close()

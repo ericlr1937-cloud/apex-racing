@@ -130,7 +130,7 @@ function contact(scene:T.Scene,mountain:boolean) {
   return worldToCar
 }
 
-export function rig(scene:T.Scene,car:T.Group,mountain:boolean,cube:T.Texture) {
+export function rig(scene:T.Scene,car:T.Group,mountain:boolean,cube:T.Texture, lane?:(s:number)=>number) {
   surface(car,mountain,cube)
   scene.add(car)
   const worldToCar=contact(scene,mountain)
@@ -141,7 +141,7 @@ export function rig(scene:T.Scene,car:T.Group,mountain:boolean,cube:T.Texture) {
     if(!wheel || !pivot || !pivot.position.y) throw Error('Missing wheel '+name)
     return {wheel,pivot,radius:pivot.position.y,base:wheel.quaternion.clone()}
   })
-  const x=mountain?bend:(s:number)=>2+.18*sin(s*.05)
+  const x=mountain?bend:lane ?? ((s:number)=>2+.18*sin(s*.05))
   const height=mountain?gravel:()=>0
   const heading=(s:number)=>-atan((x(s+1)-x(s-1))*.5)
   const distances = [0]

@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js'
 import { mountain } from './crosscut-mountain'
 import { city } from './crosscut-city'
 import { rig } from './crosscut-rig'
+import { relayTake } from './relay'
 
 declare global {
   interface Window {
@@ -15,7 +16,9 @@ declare global {
   }
 }
 
-const highland=new URLSearchParams(location.search).get('set')==='mountain'
+const set=new URLSearchParams(location.search).get('set')
+const highland=set==='mountain'
+const relay=set==='straight'||set==='lane'
 const travel=(t:number)=>highland?17.6*t+.194*t*t:22.6*t+.872*t*t
 const {sin}=Math
 const renderer=new T.WebGLRenderer({powerPreference:'high-performance'})
@@ -44,18 +47,30 @@ async function models(){
     return map
   }
   const [gltf,sky,wall,pavement,normal,leaf,grass,grit] = await Promise.all([
-    loader.loadAsync('/assets/'+(highland?'expansion/leszkikrov.glb':'930-web.glb')),
+    loader.loadAsync('/assets/'+(set==='straight'?'formula/MCL39-close.glb':highland?'expansion/leszkikrov.glb':'930-web.glb')),
     new HDRLoader().loadAsync('/assets/qwantani_sunset_puresky_1k.hdr'),
     load('precast_concrete_wall_diff_1k.jpg'),load('asphalt_track_diff_1k.jpg'),
     load('asphalt_track_nor_gl_1k.jpg',false),load('reggreentreetexture.png'),
     load('grass_ground_diff_1k.jpg'),load('aerial_asphalt_01_diff_2k.jpg')
   ])
+  const masonry = set==='lane' ? await Promise.all(
+    ['brick','stone'].map(async name=>{
+      const [map,normalMap,arm]=await Promise.all(['Diffuse','nor_gl','arm'].map(async kind=>{
+        const tile=await basis.loadAsync('/assets/'+name+'-'+kind+'.ktx2')
+        tile.colorSpace=kind==='Diffuse'?T.SRGBColorSpace:T.NoColorSpace
+        tile.wrapS=tile.wrapT=T.RepeatWrapping
+        tile.anisotropy=8
+        return tile
+      }))
+      return {map,normalMap,roughnessMap:arm,aoMap:arm}
+    })
+  ) : []
   basis.dispose()
   const pmrem=new T.PMREMGenerator(renderer)
   scene.environment=scene.background=pmrem.fromEquirectangular(sky).texture
   pmrem.dispose()
   sky.dispose()
-  return {car:gltf.scene,maps:{wall,pavement,normal,leaf,grass,grit}}
+  return {car:gltf.scene,maps:{wall,pavement,normal,leaf,grass,grit},masonry}
 }
 
 function lighting(){
@@ -191,14 +206,14 @@ function film(){
     `
   })
   const add = new T.Mesh(plane,develop), print=new T.Mesh(plane,finish)
-  return (frame:number,samples:number,move:(t:number,probe:boolean)=>void)=>{
+  return (frame:number,samples:number,move:(t:number,probe:boolean,step:number,count:number)=>void)=>{
     renderer.setRenderTarget(stock)
     renderer.clear()
     stock.texture.generateMipmaps=false
     develop.uniforms.weight.value=1/samples
     for(let step=0;step<samples;step++){
-      const t=(frame+.48*(step+.5)/samples)/24
-      move(t,step===0)
+      const t=(frame+(relay ? .26 : 0)+.48*(step+.5)/samples)/24
+      move(t,step===0 || (relay && step===Math.floor(samples/2)),step,samples)
       renderer.setRenderTarget(raw)
       renderer.render(scene,camera)
       stock.texture.generateMipmaps=step===samples-1
@@ -215,8 +230,14 @@ function film(){
 }
 
 async function prepare(){
-  const {car,maps}=await models()
+  const {car,maps,masonry}=await models()
   const sun=lighting()
+  if(set==='straight'||set==='lane'){
+    const move=await relayTake(set,scene,renderer,camera,car,maps,masonry,sun)
+    const expose=film()
+    window.expose=(frame,samples)=>expose(frame,samples,move)
+    return
+  }
   const dust=highland?mountain(scene,maps):undefined
   if(!highland)city(scene,maps)
   const target=new T.WebGLCubeRenderTarget(256,{
