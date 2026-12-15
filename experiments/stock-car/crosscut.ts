@@ -17,8 +17,9 @@ declare global {
 }
 
 const set=new URLSearchParams(location.search).get('set')
-const highland=set==='mountain'
-const relay=set==='straight'||set==='lane'
+const highland=set==='mountain'||set==='ridge'
+const relay=set==='straight'||set==='lane'||set==='pit'||set==='arcade'||set==='ridge'||set==='flyby'
+const grandPrix=set==='straight'||set==='pit'||set==='flyby'
 const travel=(t:number)=>highland?17.6*t+.194*t*t:22.6*t+.872*t*t
 const {sin}=Math
 const renderer=new T.WebGLRenderer({powerPreference:'high-performance'})
@@ -47,13 +48,13 @@ async function models(){
     return map
   }
   const [gltf,sky,wall,pavement,normal,leaf,grass,grit] = await Promise.all([
-    loader.loadAsync('/assets/'+(set==='straight'?'formula/MCL39-close.glb':highland?'expansion/leszkikrov.glb':'930-web.glb')),
+    loader.loadAsync('/assets/'+(grandPrix?'formula/MCL39-close.glb':highland?'expansion/leszkikrov.glb':'930-web.glb')),
     new HDRLoader().loadAsync('/assets/qwantani_sunset_puresky_1k.hdr'),
     load('precast_concrete_wall_diff_1k.jpg'),load('asphalt_track_diff_1k.jpg'),
     load('asphalt_track_nor_gl_1k.jpg',false),load('reggreentreetexture.png'),
     load('grass_ground_diff_1k.jpg'),load('aerial_asphalt_01_diff_2k.jpg')
   ])
-  const masonry = set==='lane' ? await Promise.all(
+  const masonry = set==='lane'||set==='arcade' ? await Promise.all(
     ['brick','stone'].map(async name=>{
       const [map,normalMap,arm]=await Promise.all(['Diffuse','nor_gl','arm'].map(async kind=>{
         const tile=await basis.loadAsync('/assets/'+name+'-'+kind+'.ktx2')
@@ -232,7 +233,7 @@ function film(){
 async function prepare(){
   const {car,maps,masonry}=await models()
   const sun=lighting()
-  if(set==='straight'||set==='lane'){
+  if(relay){
     const move=await relayTake(set,scene,renderer,camera,car,maps,masonry,sun)
     const expose=film()
     window.expose=(frame,samples)=>expose(frame,samples,move)

@@ -3,6 +3,10 @@ node_modules/
 __pycache__/
 *.py[cod]
 .env*
+*.bundle
+*.p12
+*.pem
+*.key
 /output/stock-car/*
 !/output/stock-car/assets/
 !/output/stock-car/XZ-27.glb
@@ -13,4 +17,5 @@ __pycache__/
 !/output/stock-car/APEX-911-Finish-compare.jpg
 !/output/stock-car/APEX-Three-Lines.jpg
 !/output/stock-car/APEX-Into-the-Lane*.jpg
+!/output/stock-car/APEX-Full-Circle.jpg
 !/output/stock-car/APEX-Shanghai-Grandstand-compare.jpg

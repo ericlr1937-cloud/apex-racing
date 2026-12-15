@@ -1,6 +1,7 @@
 {
   "name": "apex-racing",
   "version": "0.25.0",
+  "license": "GPL-3.0-only",
   "private": true,
   "description": "APEX · 实时赛车车库、驾驶与跨场景短片",
   "engines": {

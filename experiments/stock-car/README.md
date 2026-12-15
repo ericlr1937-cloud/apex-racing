@@ -1,5 +1,21 @@
 # APEX 车库 · 源码
 
+## 第二十七版 ·《回环》· 2026 年 12 月 15 日
+
+[全片分镜](../../output/stock-car/APEX-Full-Circle.jpg) · [代码与协作](../../README.md) · [素材声明](../../output/stock-car/模型与环境素材声明.md)
+
+《回环》保留《入巷》的原始拍摄参数供单独重建。新剪辑由四段运动摄影组成。3.75 秒时，镜头到前轮的距离从轮胎半径的 3.56 倍缩到 1.6 倍，借立柱从迈凯伦切到 911。10.50 秒时，俯拍对齐车顶和行进方向，从老街切到山路。15 秒时，越野车后轮切回迈凯伦后轮。镜头最后越过尾翼，升至主直道上方。小巷与山路仅供拍摄，实时驾驶保持原有地图。
+
+先在仓库根目录执行 `npm ci`。拍摄需要本机 Chrome、WebGL 2、FFmpeg、ffprobe、Python 3.10 或更高版本和 NumPy。在本目录运行下面的命令，拍摄素材由本地浏览器直接读取。第一条只看关键帧时可以跳过后两条。完整渲染需要额外的磁盘空间，重复运行会替换同名输出。
+
+```sh
+CROSSCUT_DIR=/tmp/apex27-passage node crosscut.cjs proof passage
+CROSSCUT_DIR=/tmp/apex27-passage node crosscut.cjs render passage
+python3 relay-film.py /tmp/apex27-passage ../../output/stock-car/APEX-Full-Circle.mp4 --passage
+```
+
+[镜头轨迹](relay.ts)在正俯视前把画面上方向平滑转向车辆前方，避免镜头翻转。越野车后轮增加轮缘、螺栓与刹车盘细节，卡钳固定在轮架上。[声音](relay-film.py)在两次新切点之前引入碎石声和赛道引擎声。成片为 20 秒 1920×1080、24 fps、BT.709、48 kHz 双声道 AAC。本机完成全部 480 帧的解码，未检出全黑帧或相邻重复帧。仓库提供分镜和重建脚本，成片留在本机。
+
 ## 第二十六版 ·《入巷》· 2026 年 12 月 15 日
 
 [九格分镜](../../output/stock-car/APEX-Into-the-Lane.jpg) · [换车前后四帧](../../output/stock-car/APEX-Into-the-Lane-Cut.jpg) · [本机成片](../../output/stock-car/APEX-Into-the-Lane.mp4)
@@ -19,7 +35,7 @@ python3 relay-film.py /tmp/apex26-relay ../../output/stock-car/APEX-Into-the-Lan
 
 ## 第二十五版 · 海湾大道与《三条路》 · 2026 年 12 月 15 日
 
-[独立私有仓库](https://github.com/ericlr1937-cloud/apex-racing) · [911 近景对照，左旧右新](../../output/stock-car/APEX-911-Finish-compare.jpg) · [海湾大道沿途截图](../../output/stock-car/APEX-Harbour-Lap.jpg)
+[独立仓库](https://github.com/ericlr1937-cloud/apex-racing) · [911 近景对照，左旧右新](../../output/stock-car/APEX-911-Finish-compare.jpg) · [海湾大道沿途截图](../../output/stock-car/APEX-Harbour-Lap.jpg)
 
 独立仓库保留本目录的相对路径、运行素材、测试用原始车模和署名，使用自己的依赖锁。在仓库根目录依次运行 `npm ci`、`npm run build`、`npm run preview`。交付时两份目录构建的网页和离线单文件逐字节一致，后续编辑不会自动同步。
 

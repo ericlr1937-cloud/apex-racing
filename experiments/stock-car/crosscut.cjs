@@ -1,4 +1,4 @@
-// node experiments/stock-car/crosscut.cjs proof|render [city|mountain|relay|straight|lane]
+// node experiments/stock-car/crosscut.cjs proof|render [city|mountain|relay|passage|individual set]
 // Serve only the assets in this checkout. The film set exists only in the capture tab.
 const { chromium } = require('playwright')
 const { build } = require('esbuild')
@@ -16,7 +16,12 @@ const basis = path.resolve(path.dirname(require.resolve('three')), '../examples/
 const ff = ['-v', 'error', '-y']
 const tags = ['-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-color_range','tv']
 const relay = ['straight','lane']
+const passage = ['pit','arcade','ridge','flyby']
 const takes = {
+  pit: [0,90,[0,17,31,43,54,64,72,78,82,85,87,88,89]],
+  arcade: [90,252,[90,91,92,95,98,102,109,114,127,139,155,175,189,204,214,220,225,230,234,239,243,246,249,251]],
+  ridge: [252,360,[252,254,258,262,268,275,281,286,293,298,304,309,315,322,328,334,340,346,352,356,358,359]],
+  flyby: [360,480,[360,361,363,368,374,380,386,393,400,406,412,420,427,433,440,447,454,460,467,474,479]],
   straight: [0,90,[0,18,36,52,63,72,80,84,86,87,88,89]],
   lane: [90,288,[90,91,92,93,95,100,108,114,120,132,144,153,162,174,182,190,196,202,206,210,217,225,234,246,260,271,283,287]]
 }
@@ -59,8 +64,9 @@ async function shoot(browser, bundle, set) {
     for (let n = start; n < end; n++) {
       if (!render && (proof ? !proof.includes(n) : ![0,24,47].includes(n % 48) && n !== 65)) continue
       const macro = set === 'city' ? n >= 48 && n < 96 : n < 48
-      const seam = Math.abs(n + .5 - 90) < 3
-      const samples = proof ? (seam ? 48 : render ? (n <= 123 || n >= 188 && n <= 218 ? 28 : 18) : 5)
+      const seam = Math.abs(n + .5 - 90) < 3 || Math.abs(n + .5 - 360) < 3
+      const fast = n <= 123 || n >= 188 && n <= 218 || n >= 323 && n <= 390
+      const samples = proof ? (seam ? 48 : render ? (fast ? 28 : 18) : 5)
         : render ? (macro ? 16 : 9) : 4
       const data = await page.evaluate(([frame,count]) => window.expose(frame,count), [n,samples])
       if (errors.length) throw Error(errors.join('\n'))
@@ -99,9 +105,9 @@ async function main() {
   const browser = await chromium.launch({channel: 'chrome', args: ['--enable-unsafe-swiftshader']})
   try {
     const choice = process.argv[3]
-    const sets = !choice ? ['city','mountain'] : choice==='relay' ? relay : [choice]
+    const sets = !choice ? ['city','mountain'] : choice==='relay' ? relay : choice==='passage' ? passage : [choice]
     for (const set of sets) {
-      assert(['city','mountain',...relay].includes(set))
+      assert(['city','mountain',...relay,...passage].includes(set))
       await shoot(browser, result.outputFiles[0].text, set)
     }
   } finally {

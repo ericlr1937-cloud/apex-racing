@@ -158,6 +158,10 @@ ${table}
 
 详见[车库与改动说明](车库说明.md)、[首批车型与轮组](assets/fleet/credits.md)、[扩充车款及相同方式共享条件](assets/expansion/credits.md)、[独立下载车型及标识例外](assets/downloads/credits.md)。原页未注明许可版本的保留原文，发布前仍需核对。[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)。
 
+## 《回环》与《入巷》
+
+这两支短片使用上表中 Lionsharp Studios 的 911 Turbo 和下文 shunqi 的迈凯伦近景版。《回环》另使用 clarabox 与 CryHam 的 [Leszkikrov 4X4](assets/expansion/credits.md)，为后轮特写增设轮缘、刹车盘纹路、卡钳和螺栓。小巷与山路由 APEX 搭建，街景与路面使用下文列明的天空和材质。开头截取 rfhache 的[现场录音](https://freesound.org/people/rfhache/sounds/44289/)第 0.65 至 3.89 秒，调整响度、淡入淡出后与原创配乐和合成引擎声混合。录音按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。车辆、录音作者与来源也写入了 MP4 备注。
+
 ## 海湾大道与《三条路》
 
 [海湾大道](assets/routes/Quays.csv)为 APEX 原创的闭合路线。滨水街区、观景轮、沿街商铺和指路牌由程序生成，行道树复用下列 Poly Haven 树冠。未使用外部城市测绘或真实街道贴图。911 沿用上表 Lionsharp Studios 的车身，本版调整灯罩的折射纹、轮圈加工纹、胎侧和边缘反光。

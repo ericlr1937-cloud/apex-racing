@@ -1,10 +1,18 @@
 # APEX Racing
 
-浏览器里的 3D 车库、驾驶和赛车影片工具。当前为课堂演示版，收录 16 辆车及 16 条路线，支持中英文。可试驾 1975 年 911 Turbo，观看上海站的多车发车与赛事回放，或拍摄三条路的平行剪辑。
+浏览器里的 3D 车库、驾驶和赛车影片工具。当前为课堂演示版，收录 16 辆车及 16 条路线，支持中英文。可试驾 1975 年 911 Turbo，观看上海站的多车发车与赛事回放，或拍摄跨场景短片。
 
 ![海湾大道 · 红色 911 与滨水观景轮](output/stock-car/APEX-Harbour-Drive.jpg)
 
 [看驾驶舱](output/stock-car/APEX-Harbour-Cockpit.jpg) · [浏览一圈](output/stock-car/APEX-Harbour-Lap.jpg) · [911 近景对照](output/stock-car/APEX-911-Finish-compare.jpg) · [三地分镜](output/stock-car/APEX-Three-Lines.jpg) · [上海站发车灯对照](output/stock-car/APEX-Shanghai-Grandstand-compare.jpg)
+
+## 短片《回环》
+
+[查看拍摄步骤](experiments/stock-car/README.md) · [放大分镜](output/stock-car/APEX-Full-Circle.jpg)
+
+从迈凯伦的右前轮切到老街上的 911，镜头掠过车顶，落到山路上扬起沙尘的四驱车旁。再借后轮转动回到上海主直道。全片 20 秒，在本地用 Three.js 逐帧拍摄。
+
+![《回环》从赛道进入窄巷，穿过山路后回到主直道](output/stock-car/APEX-Full-Circle.jpg)
 
 ## 在本机启动
 
@@ -35,4 +43,10 @@ npm run test:city
 - [操作说明](output/stock-car/车库说明.md)和[模型、环境、录音署名](output/stock-car/模型与环境素材声明.md)随素材保存。更新素材清单请改 [sources.mjs](experiments/stock-car/sources.mjs)，重新运行构建。
 - [路线资料](output/stock-car/assets/routes/README.md)记录 14 条外部路线和原始资料来源。海湾大道和椭圆试车场由项目设计。上海和滨水街区的建筑为视觉近似。短片中的城市道路和山路是独立的拍摄场景。
 
-这是独立的私有演示项目。第三方素材分别保留原作者、许可和使用条件，项目与制造商、车队或赛事组织方没有隶属关系。公开发行前需逐项复核模型、赛事标记、涂装及录音的权利。
+## 协作与许可
+
+欢迎通过 [Issues](https://github.com/ericlr1937-cloud/apex-racing/issues) 反馈问题。项目采用邀请制协作。只有仓库所有者和受邀协作者能向本仓库推送分支或发起 Pull Request。协作者请从 `main` 新建分支，在提交前运行上面的检查，附上操作步骤和改动前后的画面。合入 `main` 需要仓库所有者审核。提交记录会公开，请先检查 [GitHub 隐私邮箱设置](https://github.com/settings/emails)和本机 Git 的提交邮箱。
+
+APEX 原创程序代码采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`）。分发经修改的程序时，请保留许可和版权声明，注明修改，并按 GPLv3 提供相应的源代码。贡献到本仓库的原创代码同样按此许可提交。程序按现状提供，不附带担保。
+
+模型、纹理、声音、路线数据、字体和第三方代码各自保留原有许可。复用前请查看[素材声明](output/stock-car/模型与环境素材声明.md)、[赛道数据说明](output/stock-car/assets/routes/README.md)和[第三方库许可](experiments/stock-car/vendor/mp4-muxer-LICENSE.txt)，遵守署名和相同方式共享等适用条件。Focus、Ford FR4、Veneno 和 LF Tiger 的上游记录未列出具体 CC 版本。项目与制造商、车队和赛事组织方没有隶属关系，品牌、商标及赛事标识的权利归相应权利人所有。
