@@ -1,0 +1,321 @@
+body.tunnel .hud,
+body.tunnel #shade {
+  display: none !important;
+}
+#aero {
+  color: var(--paper);
+  background: #101110ea;
+  border: 0;
+  padding: 0 17px;
+  gap: 10px;
+}
+#aero:hover {
+  background: #363837;
+}
+#aero svg {
+  color: var(--accent);
+}
+#spec .swatches {
+  display: grid;
+  grid-template-columns: repeat(8, clamp(21px, 2.35vw, 38px));
+  gap: 8px 9px;
+  padding-left: 4px;
+}
+#spec .swatches button {
+  width: 100%;
+  height: 18px;
+  box-shadow:
+    inset 0 1px 1px #ffffff94,
+    inset 0 0 0 1px #ffffff7a;
+  background-image: linear-gradient(#fff3, #fff0 56%, #0002 57%);
+}
+#spec .swatches button:before {
+  inset: -4px;
+}
+#spec .swatches button[aria-pressed='true'] {
+  outline-offset: 2px;
+  outline-color: #fff;
+}
+#survey {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  font: 700 13px var(--type);
+  letter-spacing: 0.07em;
+  color: #fff;
+  background: #151718df;
+  padding: 7px 13px 7px 10px;
+  border-left: 3px solid var(--accent);
+}
+#survey:before {
+  content: 'LiDAR  /  ';
+  color: var(--accent);
+  white-space: pre;
+}
+#survey:hover {
+  color: var(--accent);
+}
+#shifter {
+  order: 3;
+  margin-left: 5px;
+  background: linear-gradient(95deg, #383838, #101112 67%, #202224);
+  border: 1px solid #717476;
+  border-radius: 5px;
+  box-shadow: 0 2px 7px #0009;
+  overflow: hidden;
+  width: 56px;
+  padding: 4px;
+  pointer-events: auto;
+}
+#gate {
+  position: relative;
+  height: 114px;
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+  background: radial-gradient(ellipse closest-side, #080808 75%, #ffffff25 80%, transparent 83%);
+}
+#gate:before {
+  content: '';
+  position: absolute;
+  background: linear-gradient(90deg, #151515, #020202, #030303);
+  box-shadow:
+    inset 0 3px 4px #000,
+    0 1px 1px #999;
+  border-radius: 9px;
+  inset: 11px 15px;
+  pointer-events: none;
+}
+#gate button {
+  position: relative;
+  border-radius: 3px;
+  font: 700 22px/30px var(--type);
+  z-index: 1;
+  width: 100%;
+  color: #eee;
+}
+#gate button:hover {
+  color: var(--accent);
+}
+#transmission {
+  background: #08090a;
+  border-bottom: 1px solid #525555;
+  letter-spacing: 0.08em;
+  font: 700 12px/24px var(--type);
+  width: 100%;
+  color: #cbcdd0;
+  text-transform: uppercase;
+}
+#transmission[aria-pressed='true'] {
+  color: var(--accent);
+}
+#gate #stick {
+  position: absolute;
+  left: calc(50% - 21px);
+  top: calc(50% - 21px);
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: ns-resize;
+  transition: translate 0.17s cubic-bezier(0.2, 0.8, 0.2, 1.25);
+  background: radial-gradient(circle at 35% 21%, #f6efe2, #838588 28%, #313337 58%, #05080b 78%);
+  border: 1px solid #999;
+  border-radius: 50%;
+  box-shadow: 1px 5px 7px #000c;
+}
+#gate #stick.held {
+  transition: none;
+}
+#stick b {
+  border-radius: 50%;
+  background: linear-gradient(170deg, #3d4142, #101111);
+  border: 1px solid #a2a5a6;
+  box-shadow: 0 2px 1px #0b0b0d;
+  width: 30px;
+  height: 30px;
+  color: var(--accent);
+  font: 700 21px/27px var(--type);
+}
+@media (max-width: 1040px) {
+  #aero {
+    padding: 0 10px;
+  }
+  #aero svg {
+    display: none;
+  }
+  #spec .swatches {
+    gap: 7px;
+  }
+  #spec .swatches button {
+    height: 15px;
+  }
+}
+@media (max-width: 800px) {
+  .garage .cameras button {
+    padding: 8px 10px;
+  }
+  .actions .action {
+    padding: 0 12px;
+  }
+  #spec .swatches {
+    grid-template-columns: repeat(8, 17px);
+  }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  #spec .swatches {
+    position: static;
+    grid-template-columns: repeat(8, 1fr);
+    margin: 13px 4px 0 0;
+    gap: 9px;
+  }
+  #spec .swatches button {
+    height: 19px;
+  }
+  #aero {
+    height: 40px;
+    padding: 0 8px;
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  body:not(.run) #full {
+    display: none;
+  }
+  #shifter {
+    position: fixed;
+    right: var(--right);
+    bottom: calc(50% - 69px);
+    margin: 0;
+  }
+  #survey {
+    font-size: 12px;
+  }
+  .brand svg {
+    display: none;
+  }
+}
+@media (max-width: 440px) {
+  body:not(.run) .brand {
+    font-size: 20px;
+  }
+  body:not(.run) #garage,
+  body:not(.run) #tour,
+  body:not(.run) #aero {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  body:not(.run) .buttons .utility {
+    width: 30px;
+  }
+  #survey:before {
+    content: '';
+  }
+}
+@media (max-width: 365px) {
+  body:not(.run) .brand {
+    display: none;
+  }
+  body:not(.run) .buttons {
+    width: 100%;
+  }
+  body:not(.run) #garage,
+  body:not(.run) #tour,
+  body:not(.run) #aero {
+    flex: 1;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #shifter {
+    position: fixed;
+    left: calc(50% - 162px);
+    bottom: var(--base);
+  }
+  #spec .swatches {
+    grid-template-columns: repeat(8, 17px);
+    gap: 6px;
+  }
+  #spec .swatches button {
+    height: 13px;
+  }
+  #spec strong {
+    margin-bottom: 10px;
+  }
+  #gate {
+    height: 96px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gate #stick {
+    transition: none;
+  }
+}
+#surveyView {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  color: var(--paper);
+  --pad: clamp(16px, 3vw, 62px);
+  font: 700 17px var(--type);
+}
+#surveyView .scanHead,
+#surveyView .scanBottom {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+#surveyView .scanHead {
+  top: var(--pad);
+  pointer-events: none;
+  align-items: start;
+  justify-content: space-between;
+}
+.scanHead small {
+  font: 600 12px var(--mono);
+  color: var(--accent);
+}
+.scanHead h2 {
+  margin: 7px 0;
+  font: 700 clamp(22px, 3vw, 48px)/1 var(--type);
+  letter-spacing: 0.02em;
+}
+.scanHead span {
+  font: 12px var(--mono);
+  opacity: 0.8;
+}
+#surveyView .scanBottom {
+  bottom: var(--pad);
+}
+#surveyView button {
+  pointer-events: auto;
+  background: #222829f5;
+  padding: 12px 17px;
+  font-size: 14px;
+}
+#surveyView button:hover,
+#surveyView [aria-pressed='true'] {
+  background: var(--accent);
+  color: #171819;
+}
+#surveyView .scanBottom span {
+  margin-left: auto;
+  font: 13px var(--mono);
+  text-shadow: 1px 1px 2px #000;
+}
+@media (max-width: 700px) {
+  #surveyView .scanBottom span {
+    width: 100%;
+    margin-top: 12px;
+    font-size: 11px;
+  }
+  #surveyView button {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .scanHead span {
+    font-size: 10px;
+  }
+}

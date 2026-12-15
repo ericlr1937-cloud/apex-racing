@@ -1,0 +1,426 @@
+#paintDock {
+  display: flex;
+  align-items: stretch;
+  gap: 13px;
+  pointer-events: auto;
+  width: fit-content;
+}
+#spec #paintDock .swatches {
+  position: static;
+  margin: 0;
+  grid-template-columns: repeat(8, clamp(15px, 1.9vw, 32px));
+  gap: 7px;
+}
+#mixPaint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 12px;
+  background: var(--paper);
+  color: #141517;
+  border: 0;
+  font: 700 14px var(--type);
+}
+#mixPaint i {
+  width: 14px;
+  height: 19px;
+  background: linear-gradient(120deg, #fff3, transparent 58%), var(--chip);
+  transform: skew(-14deg);
+  box-shadow: inset 0 0 0 1px #0003;
+}
+#mixPaint:hover {
+  background: white;
+}
+body.painting .hud,
+body.painting #shade {
+  visibility: hidden;
+}
+#paintShop::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+#paintShop[open] {
+  --inset: max(var(--left), 3vw);
+  --ink: #101217;
+  color-scheme: light;
+  display: grid;
+  grid-template-columns: 24fr 50fr 19fr;
+  gap: 3.5vw;
+  width: 100%;
+  max-width: none;
+  max-height: 90dvh;
+  height: clamp(210px, 28vh, 265px);
+  margin: auto 0 0;
+  position: fixed;
+  inset: auto 0 0;
+  background: var(--paper);
+  border: 0;
+  border-radius: 0;
+  color: var(--ink);
+  padding: clamp(20px, 3.3vh, 34px) var(--right) max(25px, env(safe-area-inset-bottom)) var(--inset);
+  font: 700 15px var(--type);
+  box-shadow: 0 -5px 30px #0002;
+  backdrop-filter: none;
+}
+#paintShop [hidden] {
+  display: none;
+}
+#paintShop button {
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 0;
+}
+#paintShop :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.pIdentity {
+  min-width: 0;
+  text-transform: uppercase;
+}
+.pIdentity div {
+  font-size: 15px;
+  line-height: 1.1;
+  letter-spacing: 0.125em;
+  margin: 1px 0 6px;
+}
+.pIdentity strong {
+  display: block;
+  font: 700 clamp(31px, 4.5vw, 72px)/0.98 var(--type);
+  transform: skew(-12deg);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.pIdentity strong.long {
+  font-size: clamp(22px, 2.75vw, 43px);
+}
+.pIdentity svg {
+  stroke: none;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(22% + var(--inset));
+  height: 39%;
+  pointer-events: none;
+}
+.pCentre {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 14px;
+  min-width: 0;
+}
+.pModes {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 36px);
+  height: 26px;
+}
+#paintShop .pModes button {
+  height: 100%;
+  color: #5b5c5e;
+  position: relative;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  padding: 0 0 6px;
+  text-transform: uppercase;
+}
+#paintShop .pModes button:hover,
+#paintShop .pModes button[aria-pressed='true'] {
+  color: var(--ink);
+}
+.pModes button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--rosso);
+  transform: skew(-25deg);
+}
+.pValues {
+  margin-left: auto;
+  white-space: pre;
+  font: 600 13px var(--mono);
+  letter-spacing: -0.02em;
+  padding-bottom: 5px;
+}
+.pField {
+  min-height: 0;
+}
+.pActions,
+.pRGB,
+.pHSV,
+.pBook {
+  display: grid;
+  gap: 9px;
+  height: 100%;
+  min-width: 0;
+}
+.pBook {
+  grid-template-columns: repeat(8, 1fr);
+}
+#paintShop .pBook button {
+  background: linear-gradient(160deg, #fff3, transparent 45%, #0002), var(--tone);
+  box-shadow: inset 0 0 0 1px #0002;
+}
+#paintShop .pBook button:hover,
+#paintShop .pBook button[aria-pressed='true'] {
+  outline: 2px solid #111;
+  outline-offset: 2px;
+}
+.pHSV {
+  grid-template-rows: 1fr 15px;
+  gap: 13px;
+}
+.pPad {
+  position: relative;
+  cursor: crosshair;
+  touch-action: none;
+  background:
+    linear-gradient(transparent, black), linear-gradient(90deg, white, transparent), hsl(var(--h) 100% 50%);
+  box-shadow: inset 0 0 0 1px #0002;
+}
+.pPad i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  box-shadow:
+    0 0 0 1px #0009,
+    inset 0 0 0 1px #0009;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+#paintShop input[type='range'] {
+  appearance: none;
+  margin: 0;
+  width: 100%;
+  height: 15px;
+  cursor: pointer;
+  background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red);
+  box-shadow: inset 0 0 0 1px #0002;
+}
+#paintShop input::-webkit-slider-thumb {
+  appearance: none;
+  background: transparent;
+  border: 3px solid white;
+  box-shadow: 0 0 0 1px #111;
+  width: 10px;
+  height: 21px;
+}
+.pRGB label,
+.pActions label {
+  display: grid;
+  align-items: center;
+  font: 700 15px var(--mono);
+  gap: 12px;
+}
+.pRGB label {
+  grid-template-columns: auto 1fr 3ch;
+}
+.pRGB output {
+  text-align: right;
+}
+.pActions {
+  grid-template-rows: 1fr 34px 44px;
+  gap: 13px;
+}
+.pCompare,
+.pCommit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  font-size: 14px;
+}
+.pCompare {
+  gap: 3px;
+  font-size: 12px;
+}
+.pCompare > * {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.pCompare > *:before {
+  content: '';
+  width: 100%;
+  flex: 1;
+  min-height: 14px;
+  background: linear-gradient(150deg, #fff3, transparent 55%, #0001), var(--new);
+  box-shadow: inset 0 0 0 1px #0002;
+  transform: skew(-14deg);
+}
+#oldPaint:before {
+  background-color: var(--old);
+}
+#oldPaint:hover:before {
+  outline: 2px solid;
+  outline-offset: 1px;
+}
+.pActions label {
+  grid-template-columns: auto 1fr;
+  border-block: 1px solid #10121744;
+  font: 700 14px var(--type);
+  letter-spacing: 0.06em;
+}
+.pActions input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 600 16px var(--mono);
+  text-align: right;
+  border: 0;
+  padding: 3px;
+  text-transform: uppercase;
+}
+.pActions input[aria-invalid='true'] {
+  color: #ac1020;
+  text-decoration: underline;
+}
+.pCommit {
+  grid-template-columns: 1fr 1.65fr;
+}
+#paintShop #discard {
+  text-align: left;
+}
+#paintShop #discard:hover {
+  color: #b41715;
+}
+#paintShop #savePaint {
+  background: #bd1c14;
+  color: #fff;
+  display: flex;
+  gap: 14%;
+  align-items: center;
+  justify-content: center;
+}
+#paintShop #savePaint:hover {
+  background: #96120c;
+}
+#paintShop #savePaint:disabled {
+  opacity: 0.5;
+}
+#savePaint svg {
+  width: 22px;
+  height: 15px;
+  stroke-width: 2;
+}
+@media (max-width: 940px), (max-height: 560px) {
+  #paintShop[open] {
+    grid-template-columns: 1fr 170px;
+  }
+  .pIdentity {
+    display: none;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #paintDock {
+    margin-top: 12px;
+    width: 100%;
+  }
+  #spec #paintDock .swatches {
+    flex: 1;
+    grid-template-columns: repeat(8, 1fr);
+  }
+  #paintShop[open] {
+    height: clamp(286px, 38vh, 330px);
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 87px;
+    gap: 20px;
+    padding: 18px 5vw max(16px, env(safe-area-inset-bottom));
+    font-size: 14px;
+  }
+  .pModes {
+    gap: 18px;
+  }
+  .pValues {
+    font-size: 11px;
+  }
+  .pActions {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 10px 20px;
+  }
+  .pCommit {
+    grid-column: 1/-1;
+    grid-template-columns: 1fr 1fr;
+  }
+  .pActions label {
+    gap: 4px;
+  }
+  .pCompare {
+    gap: 4px;
+  }
+}
+@media (max-width: 360px) {
+  .pValues {
+    display: none;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) and (min-height: 680px) {
+  #paintShop[open] {
+    grid-template-rows: 34px 1fr 87px;
+    height: clamp(324px, 43vh, 380px);
+    gap: 15px;
+  }
+  .pIdentity {
+    display: flex;
+    align-items: center;
+  }
+  .pIdentity div {
+    display: none;
+  }
+  .pIdentity strong,
+  .pIdentity strong.long {
+    font-size: clamp(23px, 7.2vw, 34px);
+  }
+  .pIdentity svg {
+    left: auto;
+    right: 0;
+    bottom: auto;
+    top: 0;
+    transform: rotate(180deg);
+    width: 37%;
+    height: 44px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #paintShop[open] {
+    height: 150px;
+    grid-template-columns: 1fr 148px;
+    padding: 10px 4vw 14px;
+    font-size: 13px;
+  }
+  .pCentre {
+    gap: 8px;
+  }
+  .pBook,
+  .pActions {
+    gap: 6px;
+  }
+  .pActions {
+    grid-template-rows: 1fr 30px 36px;
+  }
+  .pHSV {
+    gap: 9px;
+  }
+  #spec #paintDock .swatches {
+    grid-template-columns: repeat(8, 1.7vw);
+    gap: 5px;
+  }
+  #mixPaint {
+    padding: 0 5px;
+  }
+}
+@media (max-width: 620px) and (orientation: landscape) {
+  .pValues {
+    display: none;
+  }
+}

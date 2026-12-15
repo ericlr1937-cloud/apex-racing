@@ -1,0 +1,146 @@
+/* One location control alongside the four inspection angles. */
+#locations {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 58px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--paper);
+  background: #0b0d10b5;
+}
+#locations button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 37px;
+  background: #15191a90;
+}
+#locations button:hover { background: #434647c9 }
+#locations button:nth-child(2) {
+  width: 135px;
+  gap: 10px;
+  white-space: nowrap;
+  font: 700 14px var(--type);
+  letter-spacing: .065em;
+  text-transform: uppercase;
+}
+#locations svg { width: 17px; height: 17px; stroke-width: 1.8 }
+#locations[aria-busy=true] { cursor: progress; opacity: .84 }
+.directing .hud, .directing #shade { display:none!important }
+.directing #screen { cursor:none }
+#makeFilm {
+  background:#101215df; color:var(--paper); height:36px; padding:0 13px;
+  font:700 13px var(--type); white-space:nowrap; text-transform:uppercase; letter-spacing:.04em;
+}
+#makeFilm:hover, #cancelExport:hover { background:#404349 }
+body:not(.run) header #clipCapture { margin-right:2px }
+body:not(.run) #makeFilm { margin-right:auto }
+.run #makeFilm, .capturing #makeFilm, .tunnel #makeFilm { display:none }
+body.exporting #screen { object-fit:contain; cursor:auto }
+#cancelExport {
+  position:fixed; z-index:200; bottom:6%; left:50%; transform:translateX(-50%);
+  background:#121519ef; padding:12px 18px; color:white; white-space:nowrap;
+  font:700 16px var(--type); font-variant-numeric:tabular-nums;
+}
+@media(max-width:1150px), (max-height:540px) {
+  #makeFilm { display:none }
+  body:not(.run) header #clipCapture { margin-right:auto }
+}
+#locations #director { gap:6px; width:82px; margin-left:4px; font:700 13px var(--type); text-transform:uppercase }
+#locations #director { background:var(--rosso); color:white; white-space:nowrap }
+#locations #director:hover { background:#bd2519 }
+#locations #director svg { width:14px }
+@media(max-width:1010px) {
+  #locations button:nth-child(2) { width:108px; gap:4px }
+  #locations #director { width:74px; font-size:12px; gap:3px }
+}
+#paintDock { gap: 8px }
+#mixPaint, #wrapPaint {
+  padding: 0 10px;
+  white-space: nowrap;
+  gap: 7px;
+}
+#wrapPaint {
+  display: flex;
+  align-items: center;
+  background: #121517ed;
+  color: var(--paper);
+  font: 700 14px var(--type);
+}
+#wrapPaint:hover { background: #373838 }
+#wrapPaint i { display: block; width: 21px; height: 19px; transform: skew(-14deg) }
+#wrapPaint[data-wrap=plain] i {
+  background: linear-gradient(90deg,#59cbea 31%,transparent 31% 37%, #fff5d8 37% 61%,transparent 61% 68%, #fa592c 68%);
+}
+#paintShop .pModes { gap: clamp(12px, 1.4vw, 26px) }
+.pWraps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 100%;
+  gap: clamp(7px, 1vw, 18px);
+}
+#paintShop .pWraps button {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink);
+  padding: 0;
+  text-transform: uppercase;
+  line-height: 1.25;
+}
+.pWraps i {
+  display: grid;
+  place-content: center;
+  background: linear-gradient(155deg,#fff3,transparent 40%,#0004),var(--solid);
+  font: italic 900 clamp(23px,2.7vw,46px)/1 var(--type);
+  text-shadow: 2px 2px 0 #10131e;
+  color: white;
+}
+.pWraps [aria-pressed=true] i { outline: 3px solid var(--ink); outline-offset: 2px }
+.pWraps button:hover i { filter: brightness(1.1) }
+[data-wrap=coast] i {
+  background: linear-gradient(110deg,#59cbea 28%,#07254c 28% 30%,#fff5d8 30% 33%,#07254c 33% 36%,#ff620e 36% 64%,#07254c 64% 67%,#fff5d8 67% 70%,#07254c 70% 72%,#59cbea 72%);
+}
+[data-wrap=flare] i {
+  background: linear-gradient(151deg,#ee3028 28%,#171524 28% 32%,#ffdf37 32% 46%,#ff9a14 46% 61%,#171524 61% 65%,#ee3028 65% 72%,#171524 72% 75%,#ee3028 75%);
+}
+[data-wrap=pulse] i {
+  background: linear-gradient(130deg,#342389 35%,#00efce 35% 48%, #14102b 48% 52%, #ff267e 52% 65%,#f5fbff 65% 67%,#342389 67%);
+}
+@media(max-width:1160px) {
+  #spec #paintDock .swatches { grid-template-columns:repeat(8,1.55vw); gap:6px }
+  #mixPaint, #wrapPaint { padding:0 7px; gap:5px }
+  #paintShop .pValues { display:none }
+}
+@media(min-width:1011px) and (max-width:1340px) and (min-height:541px) {
+  #locations, body:not(.run) .cameras { left:calc(50% + 44px) }
+}
+@media(max-width:1010px) and (min-width:701px) {
+  #locations { bottom: 60px; left: auto; right: 0; transform:none }
+  body:not(.run) .cameras { left:auto; right:0; bottom: 104px; transform:none }
+}
+@media(max-width:700px) and (orientation:portrait) {
+  #locations { position:fixed; top:max(12vh,86px); bottom:auto }
+  #spec #paintDock .swatches { grid-template-columns: repeat(8, 1fr); gap:6px }
+  #paintDock { gap:5px }
+  #mixPaint, #wrapPaint { padding:0 7px; font-size:13px }
+  #wrapPaint i { width:16px }
+  #paintShop .pModes { justify-content:space-between; gap:6px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #locations { bottom:47px; left:auto; right:0; transform:none }
+  #locations button { height:32px; width:34px }
+  #locations button:nth-child(2) { width:112px; font-size:12px }
+  #spec #paintDock .swatches { grid-template-columns:repeat(8,1.65vw); gap:5px }
+  #mixPaint, #wrapPaint { padding:0 6px; font-size:12px }
+  #mixPaint i, #wrapPaint i { display:none }
+  #paintDock { gap:6px }
+  body:not(.run) .cameras { left:50%; right:auto; transform:translateX(-50%); bottom:0 }
+}
+@media(max-height:540px) and (max-width:800px) and (orientation:landscape) {
+  body:not(.run) .cameras { left:auto; right:0; bottom:86px; transform:none }
+}

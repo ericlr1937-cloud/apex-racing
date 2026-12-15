@@ -1,0 +1,208 @@
+/* Paddock edition only. Keep the road clear between the timing rail and the wheel. */
+body.run {
+  --accent: var(--paper);
+  --driver: var(--paper);
+  --instrument: #101215eb;
+}
+.run .hud {
+  font-family: var(--type);
+  font-weight: 700;
+}
+.run .session {
+  text-shadow: none;
+  gap: 4px;
+}
+.run .timing {
+  position: relative;
+  height: 2.45em;
+  gap: 0;
+  background: var(--instrument);
+  border-bottom: 2px solid #ffffff36;
+}
+.run .timing::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 2px;
+  background: #ff3929;
+  transform-origin: left;
+  transform: scaleX(var(--progress, 0));
+}
+.run .position {
+  background: var(--paper);
+  color: #101217;
+  padding: 0 1em 0 .57em;
+  gap: .38em;
+  clip-path: polygon(0 0,100% 0,calc(100% - .8em) 100%,0 100%);
+}
+.run .position i { display: none }
+.run #rank, .run #lapNumber {
+  font: italic 700 1.72em/1 var(--type);
+  letter-spacing: -.03em;
+}
+.run #rank::before { content: 'P' }
+.run .position small { color: #505252; padding-right: .35em; font-size: 1em }
+.run .lap {
+  background: transparent;
+  padding: 0 .58em 0 .32em;
+  position: relative;
+}
+.run .lap::before {
+  content: '';
+  position: absolute;
+  height: 100%;
+  width: .28em;
+  background: #ea3020;
+  left: -.28em;
+  transform: skew(-19deg);
+}
+.run .lap i, .run .best span {
+  font: italic 700 .96em/1 var(--type);
+  color: #dddcd6;
+}
+.run .timing #lapTime {
+  background: transparent;
+  border-left: 1px solid #fff3;
+  letter-spacing: -.045em;
+  font-size: 1.14em;
+  min-width: 6.14em;
+}
+.run .best { background: var(--instrument); color: var(--paper) }
+.run .meta span:not(:empty) { background: var(--rosso); color: #fff }
+.run #map .path { stroke: var(--paper); stroke-width: 10 }
+.run #map27 { fill: #ff3929; stroke: white; stroke-width: 4 }
+.run #map91 { fill: #84c7ff }
+.run #line { stroke: #f72e1b }
+.run #spotter:not(.overlap) span + span { background: #84c7ff }
+.run .boxTitle {
+  background: var(--paper);
+  color: #101217;
+  font: 700 .91em/1 var(--type);
+  padding: 0 0 0 .65em;
+  letter-spacing: .03em;
+  border: 0;
+}
+.run .boxTitle small {
+  background: var(--rosso);
+  color: white;
+  border: 0;
+  font: italic 700 1.15em/1 var(--type);
+  padding: .32em .72em .32em 1.18em;
+  clip-path: polygon(.58em 0,100% 0,100% 100%,0 100%);
+}
+.run:lang(en) .boxTitle { font-size: 1em; font-style: italic }
+.run #blackbox:is(:hover,:focus-visible) .boxTitle { background: #fff; color: var(--rosso) }
+.run #blackbox:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px }
+.run .driver, .run #timesheet > span { height: 2em; font-size: 1em }
+.run .driver b {
+  font: italic 700 1.22em/1 var(--type);
+  background: #ffffff16;
+}
+.run .driver i {
+  font: italic 700 1.06em/1 var(--type);
+  color: #93ccfd;
+}
+.run .driver i::before { content: '#'; font-size: .78em; padding-right: 1px }
+.run #driver27 { background: #f1efe719; color: var(--paper) }
+.run #driver27 i { color: var(--paper) }
+.run #driver27 b { color: white; background: var(--rosso) }
+.run #blackbox .driver span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.run #timesheet > span { color: #d2d0cd; font-size: .94em; height: 2.13em }
+.run #timesheet > span:last-child b { color: var(--paper) }
+.run.cockpit.formula #pedals { display: none }
+.run .gear {
+  background: var(--paper);
+  color: #101217;
+  border: none;
+  width: 3.65em;
+}
+.run .gear.upshift { background: var(--rosso); color: white }
+.run #gear, .run #speed { font-family: var(--type); font-weight: 700 }
+.run #gear { font-size: 4.1em }
+.run #speed { font-size: 4.7em; font-variant-numeric: tabular-nums }
+.run .speed, .run .rev { color: var(--paper) }
+.run .rev { font-size: .81em; grid-template-columns: 3.6em 1fr }
+.run #shift i { background: #4d5051 }
+.run #shift i:nth-child(6) { color: var(--paper) }
+.run #shift i:nth-child(7) { color: #ff412c }
+.run #shift i:nth-child(8) { color: #40b3ff }
+.run #transmission[aria-pressed='true'] { color: white; background: var(--rosso) }
+.run #gate button:hover { color: #ff5d4a }
+.run #stick b { color: var(--paper); border-top: 2px solid #f23721 }
+.run #gate #stick.held b { background: var(--rosso); color: white }
+dialog#pit, dialog#help { border: 0; color: var(--paper); background: #101217 }
+#pit .pitHeader {
+  background: var(--paper);
+  color: #101217;
+  margin-top: 0;
+  padding-block: .85em;
+  gap: 1em;
+}
+#pit .clubMark { fill: currentColor; width: 6em; margin-right: auto }
+#pit [data-language] {
+  background: transparent;
+  color: #101217;
+  border: 1px solid #10121766;
+  padding-block: .52em;
+}
+#pit [data-language]:is(:hover,:focus-visible) { background: #101217; color: white }
+#pitVenue {
+  font: italic 700 1.12em/1.22 var(--type);
+  margin: .85em 0;
+  color: var(--paper);
+}
+#pit .pitMenu button { background: #202225; color: var(--paper) }
+#pit .pitMenu #resume { background: var(--rosso); color: white }
+#pit .pitMenu button:is(:hover,:focus-visible) {
+  background: var(--paper);
+  color: #101217;
+  box-shadow: inset 5px 0 var(--rosso);
+}
+#pit .pitMenu button:is(:hover,:focus-visible) kbd { color: white }
+#pit .pitMenu #resume:is(:hover,:focus-visible) { background: #ee3627; box-shadow: inset 5px 0 white }
+#pit p { color: #cdcbc6 }
+@media (max-width: 560px), (max-height: 540px) {
+  .run .timing { height: 2.62em }
+  .run .boxTitle { font-size: 1em }
+  .run #blackbox .driver span { font-size: 1em }
+  .run .timing #lapTime { min-width: 5.96em; padding: 0 .35em }
+  #pit .pitHeader { padding-block: .54em }
+  #pitVenue { margin: .53em 0 }
+}
+@media (max-width: 355px) {
+  .run .position small { display: none }
+  .run .position { padding-right: 1.4em }
+}
+@media (max-width: 580px) and (orientation: landscape) and (max-height: 540px) {
+  .run .position { padding-right: 1.32em }
+}
+/* Keep the centre and bottom clear for the physical in-car readout. */
+@media (orientation: portrait) and (max-width: 900px) {
+  body.manual.cockpit footer {
+    top: calc(max(2.95vh, 12px, env(safe-area-inset-top)) + 3.75em);
+    bottom: auto;
+    align-items: start;
+  }
+  .cockpit .guidance { margin: 0; align-self: start }
+  .cockpit .map-wrap { max-width: 24vw }
+  .cockpit #map { max-height: 9vh }
+  .cockpit #delta { top: 11em; width: 8.6em }
+  .cockpit .best { display: none }
+  .cockpit #spotter { top: max(28%, 18.5em) }
+  .cockpit #shifter {
+    position: fixed;
+    right: var(--right);
+    bottom: 36%;
+    width: 48px;
+  }
+  .cockpit #gate { height: 100px }
+  .cockpit #gate:before { inset-inline: 11px }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  body.manual.cockpit #shifter {
+    left: var(--left);
+    bottom: max(68px, calc(env(safe-area-inset-bottom) + 56px));
+    width: 48px;
+  }
+  .cockpit #gate:before { inset-inline: 11px }
+}

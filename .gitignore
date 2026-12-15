@@ -1,0 +1,15 @@
+node_modules/
+.DS_Store
+__pycache__/
+*.py[cod]
+.env*
+/output/stock-car/*
+!/output/stock-car/assets/
+!/output/stock-car/XZ-27.glb
+!/output/stock-car/XZ-91.glb
+!/output/stock-car/车库说明.md
+!/output/stock-car/模型与环境素材声明.md
+!/output/stock-car/APEX-Harbour-*.jpg
+!/output/stock-car/APEX-911-Finish-compare.jpg
+!/output/stock-car/APEX-Three-Lines.jpg
+!/output/stock-car/APEX-Shanghai-Grandstand-compare.jpg

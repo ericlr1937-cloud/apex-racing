@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#141719" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -14 60 60'%3E%3Crect width='60' height='60' x='-4' y='-14' rx='10' fill='%23141719'/%3E%3Cpath fill='%23ff6738' d='M0 31 14 1H22L8 31zm12 0L26 1H34L20 31zm12 0L38 1h6l8 30H41l-2-10-5 10Z'/%3E%3C/svg%3E" />
+    <title>APEX — XZ GT 27 · 椭圆试车场</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      :root {
+        color-scheme: dark;
+        --accent: #ff6738;
+        --panel: rgba(11, 16, 22, 0.9);
+        --line: #ffffff40;
+        --pad: clamp(24px, 4.3vw, 94px);
+        --base: clamp(28px, 6.5vh, 88px);
+      }
+      body {
+        --left: max(var(--pad), env(safe-area-inset-left));
+        --right: max(var(--pad), env(safe-area-inset-right));
+        background: #111820;
+        color: #fff;
+        margin: 0;
+        overflow: hidden;
+        font:
+          14px/1.5 'Helvetica Neue',
+          Arial,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        user-select: none;
+        touch-action: none;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        color: inherit;
+        padding: 0;
+        background: none;
+        border: none;
+        touch-action: manipulation;
+      }
+      button:focus-visible {
+        outline: 2px solid white;
+        outline-offset: 5px;
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      svg {
+        display: block;
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.65;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      [hidden],
+      body:not(.manual) .manual-only,
+      body:not(.run) .driving,
+      body.run .garage,
+      .clean .hud,
+      .quiet .waves,
+      body:not(.quiet) .silent {
+        display: none !important;
+      }
+      #screen,
+      #shade,
+      #loader {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #screen {
+        cursor: grab;
+      }
+      #screen:active {
+        cursor: grabbing;
+      }
+      .run #screen {
+        cursor: auto;
+      }
+      #shade {
+        pointer-events: none;
+        background:
+          linear-gradient(
+            180deg,
+            rgba(5, 12, 20, 0.35),
+            transparent 19%,
+            transparent 62%,
+            rgba(5, 9, 16, 0.23) 73%,
+            rgba(5, 9, 14, 0.91)
+          ),
+          radial-gradient(ellipse, transparent 49%, #05091a3a);
+      }
+      .run #shade {
+        background: linear-gradient(#0005, transparent 23%, transparent 74%, #03070e97);
+      }
+      header,
+      footer {
+        position: fixed;
+        left: var(--left);
+        right: var(--right);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      header {
+        top: max(4.8vh, env(safe-area-inset-top), 24px);
+      }
+      footer {
+        bottom: max(var(--base), env(safe-area-inset-bottom));
+        align-items: end;
+      }
+      .hud button {
+        pointer-events: auto;
+      }
+      .brand,
+      .buttons,
+      .row,
+      .cameras,
+      #keys {
+        display: flex;
+        align-items: center;
+      }
+      .brand {
+        gap: 13px;
+        font-size: 29px;
+        font-family: 'Arial Black', Arial, sans-serif;
+        font-weight: 1000;
+        line-height: 1;
+        letter-spacing: -1.8px;
+        transform: skew(-12deg);
+        text-shadow: 0 2px 14px #0004;
+      }
+      .brand svg {
+        width: 49px;
+        height: 31px;
+        fill: var(--accent);
+        stroke: none;
+      }
+      .brand small {
+        font: 700 10px/1.2 Arial;
+        letter-spacing: 2px;
+        display: block;
+        border-left: 1px solid #fffa;
+        margin-left: 5px;
+        padding-left: 16px;
+      }
+      .buttons {
+        gap: 8px;
+      }
+      .utility,
+      .cameras,
+      .action {
+        background: #0d131cc9;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+      }
+      .utility {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+      }
+      .utility:hover,
+      .action:hover {
+        background: #273341;
+        border-color: #fff9;
+      }
+      #spec {
+        font-size: 11px;
+        letter-spacing: 2.4px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      #spec .row:before {
+        content: '';
+        display: inline-block;
+        width: 22px;
+        height: 3px;
+        background: var(--accent);
+        margin-right: 10px;
+      }
+      strong {
+        display: block;
+        font-family: 'Arial Black', Arial, sans-serif;
+        font-weight: 1000;
+        transform: skew(-11deg);
+        letter-spacing: -0.073em;
+        font-size: clamp(44px, 5.6vw, 92px);
+        line-height: 1.18;
+      }
+      #spec strong {
+        margin: 2px 0 15px;
+      }
+      strong i {
+        font-size: 0.53em;
+        vertical-align: 0.12em;
+        margin-left: 0.17em;
+        font-style: normal;
+        letter-spacing: -0.07em;
+        color: var(--accent);
+      }
+      .swatches {
+        display: flex;
+        gap: 14px;
+        padding-left: 4px;
+      }
+      .swatches button {
+        width: 36px;
+        height: 24px;
+        border-radius: 2px;
+        transform: skew(-12deg);
+        background: var(--c);
+        position: relative;
+        box-shadow: inset 0 1px 3px #fff6;
+      }
+      .swatches button[aria-pressed='true'] {
+        outline: 2px solid white;
+        outline-offset: 4px;
+      }
+      .swatches button:before {
+        content: '';
+        position: absolute;
+        inset: -7px;
+      }
+      .cameras {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 5px;
+        gap: 2px;
+      }
+      .cameras button {
+        white-space: nowrap;
+        padding: 9px 20px;
+        border-radius: 2px;
+        color: #eee;
+        font-size: 13px;
+        letter-spacing: 1px;
+      }
+      .cameras button[aria-pressed='true'] {
+        color: #111419;
+        background: #fff;
+      }
+      .cameras button:hover:not([aria-pressed='true']) {
+        background: #fff2;
+      }
+      .actions {
+        display: flex;
+        gap: 12px;
+      }
+      .action {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        height: 54px;
+        font-size: 15px;
+        white-space: nowrap;
+        letter-spacing: 1px;
+        padding: 0 21px;
+      }
+      .go,
+      .go:hover {
+        background: var(--accent);
+        border: 1px solid transparent;
+        color: #0c1015;
+      }
+      .go:hover {
+        background: #ff885d;
+      }
+      .go {
+        padding: 0 26px;
+        gap: 20px;
+      }
+      #watch svg {
+        fill: currentColor;
+        width: 15px;
+        stroke: none;
+      }
+      /* Keep the racing line and the car clear. The upper edge holds timing and actions. */
+      body.run {
+        --pad: clamp(24px, 3.6vw, 76px);
+        --base: clamp(24px, 4.5vh, 60px);
+        font-variant-numeric: tabular-nums;
+      }
+      .run header {
+        top: max(3.6vh, 20px, env(safe-area-inset-top));
+        align-items: start;
+        gap: 8px;
+      }
+      .buttons .action {
+        height: 44px;
+        padding: 0 15px;
+        font-size: 14px;
+        letter-spacing: 0;
+      }
+      .readings, .rev, .speed, .gear { display:flex; align-items:center }
+      /* The player and rival use different shapes as well as different colours. */
+      .map-wrap {
+        position: relative;
+        width: clamp(150px, 14vw, 235px);
+        filter: drop-shadow(0 2px 3px #0009);
+      }
+      #map {
+        width: 100%;
+        height: auto;
+        stroke: #0d161d;
+      }
+      .asphalt {
+        stroke-width: 20;
+        stroke: inherit;
+      }
+      #map .path {
+        stroke: #edeff2;
+        stroke-width: 10;
+      }
+      #line {
+        stroke: var(--accent);
+        stroke-width: 9;
+      }
+      #map91, #map27 {
+        stroke-width: 5;
+        fill: white;
+      }
+      #map27 {
+        fill: var(--accent);
+      }
+      /* Input hints live in the pause menu. */
+      kbd {
+        display: inline-block;
+        text-align: center;
+        border: 1px solid #fff7;
+        border-radius: 3px;
+        background: #10141bcc;
+        font: 700 13px/21px Arial;
+        width: 24px;
+        margin-right: 4px;
+      }
+      kbd.pressed, #touch button.pressed {
+        color: #12181e;
+        background: var(--accent);
+        text-shadow: none;
+      }
+      .dash {
+        margin-left: auto;
+        font-size: clamp(14px, 1.25vw, 22px);
+        width: 15.6em;
+        padding: 0.65em 0.9em;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-top: 3px solid #8c979f;
+        border-radius: 5px;
+        box-shadow: 0 5px 12px #0003;
+        font-weight: bold;
+      }
+      #shift {
+        display: flex;
+        gap: 0.25em;
+        transform: skew(-11deg);
+      }
+      #shift i {
+        flex: 1;
+        height: 0.55em;
+        border-radius: 1px;
+        color: #50f8aa;
+        background: #38434d;
+      }
+      #shift i:nth-child(n+5) {
+        color: #ffca42;
+      }
+      #shift i:nth-child(n+7) {
+        color: #ff5141;
+      }
+      #shift .lit {
+        background: currentColor;
+        box-shadow: 0 0 0.4em currentColor;
+      }
+      .readings, .rev {
+        justify-content: space-between;
+      }
+      .readings {
+        padding: 0.6em 0;
+        font-size: 0.79em;
+        line-height: 1;
+      }
+      .gear {
+        background: var(--accent);
+        color: #080f16;
+        flex-direction: column;
+        justify-content: center;
+        width: 4.25em;
+        height: 4.9em;
+        border-radius: 2px;
+        gap: 0.12em;
+      }
+      #gear {
+        font: 900 3.55em/0.87 Arial, sans-serif;
+      }
+      .speed {
+        gap: 0.45em;
+        align-items: baseline;
+        color: #cad5df;
+      }
+      #speed {
+        color: white;
+        font: bold 5em/0.94 Arial, sans-serif;
+        letter-spacing: -0.045em;
+      }
+      .rev {
+        border-top: 1px solid var(--line);
+        padding-top: 0.4em;
+        color: #c4cdd6;
+        font-size: 0.79em;
+        letter-spacing: 0.06em;
+      }
+      #rpm {
+        font: bold 1.35em Arial;
+        color: white;
+        margin-right: 0.18em;
+      }
+      #loader {
+        display: grid;
+        place-content: center;
+        text-align: center;
+        gap: 16px;
+        background: #11161d;
+        z-index: 5;
+        letter-spacing: 2px;
+      }
+      #loader b {
+        font:
+          italic 1000 46px 'Arial Black',
+          Arial;
+        letter-spacing: -3px;
+      }
+      #loader span {
+        font-size: 13px;
+        color: #e3e7ed;
+        max-width: 85vw;
+      }
+      #loader:after {
+        content: '';
+        width: 64px;
+        height: 3px;
+        background: var(--accent);
+        margin: auto;
+      }
+      dialog {
+        width: min(410px, 90vw);
+        max-height: 90dvh;
+        overflow: auto;
+        touch-action: pan-y;
+        background: #13181ded;
+        border: 1px solid #fff3;
+        border-radius: 14px;
+        padding: 30px;
+        color: #eee;
+        backdrop-filter: blur(20px);
+        line-height: 1.75;
+      }
+      dialog::backdrop {
+        background: #060b126e;
+      }
+      dialog h2 {
+        margin: 0 0 12px;
+      }
+      dialog p {
+        font-size: 14px;
+        color: #d0d3d7;
+      }
+      dialog .action {
+        width: 100%;
+        height: 44px;
+        margin-top: 24px;
+      }
+      #touch {
+        display: none;
+        gap: 12px;
+        pointer-events: none;
+      }
+      #touch button {
+        width: 60px;
+        height: 58px;
+        border-radius: 5px;
+        background: #0a0e16ab;
+        border: 1px solid #fff6;
+        touch-action: none;
+      }
+      #touch [data-key="gas"] {
+        border-bottom: 4px solid #50f8aa;
+      }
+      #touch [data-key="brake"] {
+        border-bottom: 4px solid #ff614d;
+      }
+      #hint {
+        position: fixed;
+        top: 21%;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 7px 18px;
+        background: #10141be0;
+        border-radius: 5px;
+        font-size: 13px;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      @media (max-width: 1100px) {
+        .cameras button {
+          padding: 9px 13px;
+        }
+        .go {
+          gap: 10px;
+        }
+        .action {
+          padding: 0 15px;
+        }
+        .actions {
+          gap: 8px;
+        }
+      }
+      @media (max-width: 930px) {
+        .cameras {
+          bottom: calc(100% + 14px);
+        }
+        #spec strong {
+          font-size: 38px;
+          margin-bottom: 10px;
+        }
+        .brand {
+          font-size: 24px;
+        }
+        .brand svg {
+          width: 39px;
+        }
+        .cameras button {
+          padding: 8px 16px;
+        }
+        .action {
+          height: 47px;
+        }
+      }
+      @media (max-width: 640px) and (orientation: portrait) {
+        :root {
+          --pad: 16px;
+          --base: 28px;
+        }
+        .brand small {
+          display: none;
+        }
+        #spec strong {
+          margin: 0;
+          font-size: clamp(29px, 9vw, 38px);
+        }
+        #spec .row {
+          font-size: 10px;
+        }
+        .swatches {
+          position: absolute;
+          right: 6px;
+          top: 25px;
+          gap: 12px;
+        }
+        .swatches button {
+          width: clamp(22px, 6vw, 33px);
+          height: 22px;
+        }
+        footer.garage {
+          display: block;
+        }
+        .cameras {
+          position: static;
+          transform: none;
+          margin: 16px 0;
+        }
+        .cameras button {
+          font-size: 13px;
+          padding: 8px 0;
+          flex: 1;
+        }
+        .garage .action {
+          flex: 1;
+          padding: 0 7px;
+          font-size: 14px;
+        }
+      }
+      @media (max-height: 540px) and (orientation: landscape) {
+        :root {
+          --base: 18px;
+          --pad: 22px;
+        }
+        header {
+          top: max(12px, env(safe-area-inset-top));
+        }
+        .brand small, #spec .row {
+          display: none;
+        }
+        .cameras {
+          bottom: 0;
+        }
+        .cameras button {
+          font-size: 12px;
+          padding: 6px 9px;
+        }
+        #spec strong {
+          font-size: 29px;
+        }
+        .swatches button {
+          height: 18px;
+          width: 22px;
+        }
+        .action {
+          font-size: 12px;
+          padding: 0 11px;
+          height: 40px;
+          gap: 5px;
+        }
+        .actions {
+          gap: 6px;
+        }
+        dialog {
+          padding: 16px;
+          line-height: 1.4;
+        }
+      }
+      @media (max-width: 735px) and (orientation: landscape) {
+        .cameras {
+          bottom: calc(100% + 6px);
+        }
+      }
+      @media (max-width: 760px), (max-height: 540px) {
+        body.run {
+          --base: 14px;
+          --pad: 14px;
+        }
+        .run header {
+          top: max(12px, env(safe-area-inset-top));
+        }
+        .buttons {
+          gap: 5px;
+        }
+        .utility {
+          width: 38px;
+          height: 38px;
+        }
+        .utility svg {
+          width: 18px;
+        }
+        .buttons .action {
+          padding: 0 9px;
+          height: 38px;
+          font-size: 13px;
+        }
+        .session { min-width:0 }
+        .dash {
+          font-size: 12.5px;
+        }
+        .map-wrap {
+          width: clamp(110px, 34vw, 155px);
+        }
+        .legend {
+          gap: 9px;
+          font-size: 12px;
+        }
+      }
+      @media (pointer: coarse), (max-width: 800px) {
+        #keys, #camera kbd {
+          display: none;
+        }
+        body.manual #touch {
+          display: flex;
+          position: fixed;
+          left: var(--left);
+          right: var(--right);
+          bottom: max(18px, env(safe-area-inset-bottom));
+        }
+        body.manual footer {
+          bottom: calc(max(18px, env(safe-area-inset-bottom)) + 76px);
+        }
+        #touch [data-key="brake"] {
+          margin-left: auto;
+        }
+      }
+      @media (max-width: 545px) { .buttons .action { padding:0 7px } }
+      @media (max-width: 365px) {
+        .dash {
+          font-size: 11.5px;
+        }
+        .map-wrap {
+          width: 102px;
+        }
+        .legend {
+          display: none;
+        }
+        .buttons {
+          gap: 4px;
+        }
+        .utility {
+          width: 35px;
+        }
+        #touch {
+          gap: 8px;
+        }
+        #touch button {
+          width: 54px;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        .run .guidance {
+          display: none;
+        }
+        .manual footer {
+          justify-content: center;
+        }
+        body.manual footer {
+          bottom: max(12px, env(safe-area-inset-bottom));
+        }
+        body.manual #touch {
+          bottom: max(12px, env(safe-area-inset-bottom));
+          gap: 8px;
+        }
+        #touch button {
+          width: clamp(44px, 8.5vw, 64px);
+          height: 48px;
+        }
+        .run .dash {
+          margin-left: 0;
+          padding: 0.5em 0.75em;
+          font-size: 12px;
+        }
+        .readings {
+          padding: 0.38em 0;
+        }
+        .rev {
+          padding-top: 0.25em;
+        }
+        #hint {
+          top: 24%;
+        }
+      }
+      body.cockpit #shade { background: radial-gradient(ellipse at 50% 42%, transparent 50%, #02070e4a); }
+      body.cockpit .dash, body.shanghai .legend, body:not(.shanghai) .source { display:none; }
+      .source {font-size:10px; color:#e4e9ee; text-shadow:0 1px 3px #000; pointer-events:auto}
+      dialog a { color:#ffc29e }
+      #tour { gap:8px; color:#fff; background:#171d24e8; border-left:3px solid var(--accent) }
+      #tour:hover {background:#384050}
+      #tour svg {width:25px; height:22px; color:var(--accent)}
+      @media(max-width:640px) {
+        #tour {padding:0 7px; font-size:12px; gap:4px}
+        #tour svg, .brand small {display:none}
+        .brand {font-size:21px;gap:5px}
+        .brand svg {width:28px}
+        .garage + .session + .buttons {flex-shrink:0}
+        .cockpit .map-wrap {width:88px}
+        body.cockpit footer {bottom: max(90px,env(safe-area-inset-bottom))}
+      }
+      @media(max-width:380px) { .brand svg {display:none} }
+      /* RACE_UI */
+    </style>
+  </head>
+  <body class="quiet">
+    <canvas id="screen" aria-label="可拖动视角的三维试车场"></canvas>
+    <div id="shade"></div>
+    <div class="hud">
+      <header>
+        <div class="brand garage">
+          <svg viewBox="0 0 52 32" aria-hidden="true">
+            <path d="M0 31 14 1H22L8 31zm12 0L26 1H34L20 31zm12 0L38 1h6l8 30H41l-2-10-5 10Z" /></svg
+          >APEX<small id="series">OVAL<br />SERIES</small>
+        </div>
+        <section class="session driving" aria-label="赛道状态">
+          <div class="meta"><span id="mode" role="status"></span><span id="hits"></span></div>
+          <div class="timing manual-only">
+            <div class="position"><i>POS</i><b id="rank">2</b><small>/ 2</small></div>
+            <div class="lap"><i>LAP</i><b id="lapNumber">00</b></div>
+            <b id="lapTime">00:00.000</b>
+          </div>
+          <div class="best manual-only"><span>BEST</span> <b id="bestLap">--:--.---</b></div>
+        </section>
+        <div id="delta" class="manual-only" hidden><span id="difference"></span><div><i></i></div></div>
+        <div class="buttons">
+          <button id="tour" class="action garage">
+            <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 17 11 5q2-2 4 0l1 4 9-6q5-2 4 4L22 19q-3 4-6 0l-3-4-7 6Q1 23 3 17Z"/></svg>上海 · 车手视角
+          </button>
+          <button class="driving" id="pause" aria-label="暂停菜单" title="暂停菜单 Esc" aria-keyshortcuts="Escape">
+            <svg viewBox="0 0 24 24"><path d="M7.5 4v16M16.5 4v16" stroke-width="4.7" stroke-linecap="butt"/></svg>
+          </button>
+          <button id="camera" class="action manual-only" title="切换视角 C" aria-keyshortcuts="C">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="6" width="13" height="12" rx="2" />
+              <path d="m15 10 7-4v12l-7-4Z" />
+            </svg>
+            <span id="cameraName">保险杠</span>
+          </button>
+          <button id="sound" class="utility" aria-label="开启声音" title="声音 M">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9h4l5-4v14l-5-4H3Z" />
+              <path class="waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+              <path class="silent" d="m16 10 5 5m0-5-5 5" />
+            </svg>
+          </button>
+          <button id="info" class="utility" aria-label="操作说明" title="操作说明">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.2 9a3 3 0 1 1 4 2.9c-.9.4-1.2.9-1.2 2.1m0 3h.01" />
+            </svg>
+          </button>
+          <button id="full" class="utility" aria-label="切换全屏" title="全屏 F">
+            <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" /></svg>
+          </button>
+        </div>
+      </header>
+      <footer class="garage">
+        <div id="spec">
+          <div class="row"><span id="venue">椭圆试车场</span> &nbsp; / &nbsp; <span id="length"></span>&nbsp;KM</div>
+          <strong>XZ GT <i>#27</i></strong>
+          <div class="swatches" role="group" aria-label="车身涂装">
+            <button style="--c: #ff470c" aria-label="熔岩橙" aria-pressed="true"></button>
+            <button style="--c: #f8f7ef" aria-label="冰川白" aria-pressed="false"></button>
+            <button style="--c: #0069ea" aria-label="竞速蓝" aria-pressed="false"></button>
+            <button style="--c: #c6ef09" aria-label="荧光黄" aria-pressed="false"></button>
+          </div>
+        </div>
+        <div class="cameras" role="group" aria-label="观察角度">
+          <button aria-pressed="true">全景</button><button aria-pressed="false">车头</button
+          ><button aria-pressed="false">轮组</button><button aria-pressed="false">车尾</button>
+        </div>
+        <div class="actions">
+          <button class="action" id="watch">
+            <svg viewBox="0 0 16 16"><path d="M2 1 15 8 2 15Z" /></svg>碰撞演示
+          </button>
+          <button class="action go" id="drive">
+            开始试驾<svg viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6" /></svg>
+          </button>
+        </div>
+      </footer>
+      <footer class="driving">
+        <div class="manual-only guidance">
+          <div class="map-wrap">
+            <svg id="map" role="img" aria-label="车号位置，箭头为自己，圆点为对手">
+              <defs><path id="course" /></defs>
+              <use href="#course" class="asphalt" />
+              <use href="#course" class="path" />
+              <path id="line" d="M0-20V20" />
+              <circle id="map91" r="15" />
+              <path id="map27" d="M26 0 -19 -19 -11 0 -19 19Z" />
+            </svg>
+
+            <a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+          </div>
+        </div>
+        <div class="telemetry">
+          <button id="blackbox" class="manual-only" aria-label="切换相对间隔或圈速" title="F1 圈速 · F3 相对间隔 · 点击切页">
+            <span class="boxTitle"><b id="boxTitle">Relative</b><small id="pageKey">F3</small></span>
+            <span id="relative">
+              <span class="driver" id="driver27"><b id="pos27"></b><i>27</i><span>YOU</span><em id="gap27"></em></span>
+              <span class="driver" id="driver91"><b id="pos91"></b><i>91</i><span>XZ GT</span><em id="gap91"></em></span>
+            </span>
+            <span id="timesheet" hidden>
+              <span>Last lap <b id="lastLap"></b></span>
+              <span>Best lap <b id="personalBest"></b></span>
+            </span>
+          </button>
+          <section class="dash" aria-label="车辆仪表">
+          <div id="shift" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="readings">
+            <div class="gear"><b id="gear">1</b></div>
+            <div class="speed"><b id="speed">0</b>KM/H</div>
+          </div>
+          <div class="rev"><span>AT</span><span><b id="rpm">1100</b> RPM</span></div>
+          </section>
+          <div id="pedals"><i id="braking"></i><i id="throttle"></i></div>
+        </div>
+      </footer>
+      <div class="driving" id="finishMenu" hidden><button class="action" id="exitDemo">返回展车</button><button class="action go" id="replay">重播</button></div>
+      <div id="spotter" hidden><span></span><span></span></div>
+      <div class="driving" id="touch">
+        <button data-key="left" aria-label="向左转">◀</button><button data-key="right" aria-label="向右转">▶</button
+        ><button data-key="brake">刹车</button><button data-key="gas">油门</button>
+      </div>
+      <div id="hint" hidden role="status"></div>
+    </div>
+    <dialog id="pit" aria-labelledby="pitTitle">
+      <div class="pitHeader"><span>APEX &nbsp; / &nbsp; GT</span><b id="pitTitle">暂停</b></div>
+      <div id="pitVenue"></div>
+      <div class="pitMenu">
+        <button id="resume">继续驾驶 <kbd>Esc</kbd></button>
+        <button id="restart">重新开始</button>
+        <button class="manual-only" id="pitCamera">切换视角 <span id="pitView"></span></button>
+        <button id="pitQuality" title="循环切换标准、高画质和电影">画质 <span><b id="graphicLevel"></b>　›</span></button>
+        <button id="pitAdaptive" aria-pressed="true">动态分辨率 <span><small id="pixelCount"></small>　<b id="adaptiveState"></b></span></button>
+        <button id="pitSound">引擎声 <span id="pitAudio"></span></button>
+        <button id="pitScreen">切换全屏 <kbd>F</kbd></button>
+        <button id="pitInfo">操作说明</button>
+        <button id="back">返回展车</button>
+      </div>
+      <p>W / S 加速和刹车　 A / D 转向　 H 隐藏界面</p>
+      <p class="manual-only">F1 圈速　 F3 相对间隔　 C 视角　 R 重置</p>
+    </dialog>
+    <dialog id="help">
+      <h2>APEX 27 · 试驾</h2>
+      <p>拖动旋转视角，滚轮或双指缩放。按 A / D 查看前轮转向。按 H 隐藏或恢复界面。</p>
+      <p>
+        试驾时用 W / S 加速和刹车，A / D 左右转向，也可用方向键。按 C 切换保险杠、跟车、引擎盖、回望和车手视角，R 重置，Esc
+        暂停或继续。触屏可使用屏幕按键。F1 查看上一圈与最佳圈，F3 查看两车相对间隔，重复按键可收起。也可点击计时窗切页。
+      </p>
+      <p>在展车页右上角切换赛道。车手视角用 [ 和 ] 调整视野，Page Up / Down 调整座高。过线开始计时，车自动换挡。上海站会辅助转向和制动，按住 W 就能跑一圈。</p>
+      <p>暂停后点「画质」切换标准、高画质和电影。动态分辨率会在持续掉帧时降低三维画面的分辨率，流畅后逐步恢复。切换画质不会重置圈速。</p>
+      <p>碰撞演示会让两辆车在弯道并线。碰撞后切入慢镜头，再按「重播」可重新模拟。</p>
+      <p>
+        车模来自 Stunt Rally 的 XZ，由 Neubi 和 CryHam 制作。环境光和沥青来自 Poly Haven。原始素材标注为
+        CC0，使用 Three.js 渲染。
+      </p>
+      <p>上海路线取自 <a href="https://github.com/TUMFTM/racetrack-database" target="_blank" rel="noopener">TUMFTM</a>（LGPL-3.0）和 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>（ODbL）。平面路线经平滑处理，场馆为近似建模。</p>
+      <button class="action go" id="close">继续</button>
+    </dialog>
+    <div id="loader"><b>APEX</b><span id="status">正在准备赛车和赛道…</span></div>
+    <!-- BUNDLE -->
+  </body>
+</html>

@@ -1,0 +1,55 @@
+<dialog id="picker" aria-label="车库与赛道">
+  <div class="pickTop">
+    <div class="pitLogo"><!-- APEX MARK --></div>
+    <div class="pickTabs">
+      <button id="carsTab" aria-pressed="true">车库 <small></small></button>
+      <button id="tracksTab" aria-pressed="false">赛道 <small></small></button>
+    </div>
+    <button data-language>EN</button>
+    <button id="dismiss" aria-label="关闭选择">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" /></svg>
+    </button>
+  </div>
+  <section class="pickBody">
+    <div id="feature">
+      <div class="featureHead">
+        <div class="ident"><div id="maker"></div><h2 id="vehicleName"></h2></div>
+        <svg class="circuitBend" viewBox="0 0 400 94" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="var(--rosso)" d="M-5 4h340c58 0 72 37 11 60L239 105H114l207-53c37-10 44-33 5-33H-5Z"/>
+          <path fill="currentColor" d="M-5 24h330c30 0 23 15-6 21L59 105H-5V79l297-36c17-2 23-8 3-8H-5Z"/>
+        </svg>
+      </div>
+      <div id="photo"></div>
+      <button class="browseCircuit" id="previousCircuit">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <button class="browseCircuit" id="nextCircuit">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+      <div id="metrics"></div>
+    </div>
+    <div class="inventory">
+      <div class="tools">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="filter" autocomplete="off" maxlength="64" spellcheck="false"/>
+        <button id="lengthSort" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h9M3 12h6M3 18h3M17 3v18m-4-4 4 4 4-4"/></svg>
+          <span></span>
+        </button>
+        <button class="shuffle">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 8h4c7 0 10 16 17 16h5m-5-5 5 5-5 5M3 24h4c2 0 4-2 6-5m6-7c2-3 3-4 6-4h4m-5-5 5 5-5 5"/></svg>随机选车
+        </button>
+      </div>
+      <div id="choices"></div>
+    </div>
+  </section>
+  <div class="pickBottom">
+    <div id="progressLine" hidden><i></i></div>
+    <span id="selection" role="status"></span>
+    <button id="abortDownload" hidden>取消</button>
+    <button id="retry" hidden></button>
+    <a id="source" target="_blank" rel="noopener"></a>
+    <a id="origin" target="_blank" rel="noopener"></a>
+    <button id="copySetup"></button>
+  </div>
+</dialog>

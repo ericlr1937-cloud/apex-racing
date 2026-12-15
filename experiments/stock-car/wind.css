@@ -1,0 +1,369 @@
+#windTunnel {
+  --gutter: clamp(16px, 3.7vw, 76px);
+  --start: max(var(--gutter), env(safe-area-inset-left));
+  --end: max(var(--gutter), env(safe-area-inset-right));
+  --ink: #101217;
+  --edge: clamp(16px, 3.6vh, 48px);
+  --gap: clamp(15px, 2vw, 42px);
+  --lift: clamp(16px, 2.3vh, 28px);
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  color: var(--paper);
+  font: 700 14px/1.2 var(--type);
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(#050709b0, transparent 22%, transparent 62%, #050709d0);
+}
+#windTunnel .wt-orbit {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+#windTunnel:focus {
+  outline: none;
+}
+#windTunnel .wt-orbit:active {
+  cursor: grabbing;
+}
+#windTunnel .wt-top,
+#windTunnel .wt-bottom {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+}
+#windTunnel .wt-top,
+#windTunnel .wt-tools {
+  display: flex;
+  padding-inline: var(--start) var(--end);
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+#windTunnel .wt-top {
+  top: max(var(--edge), env(safe-area-inset-top));
+  align-items: start;
+}
+#windTunnel h2 {
+  display: flex;
+  align-items: center;
+  margin: 0 0 8px;
+  gap: 0.4em;
+  text-transform: uppercase;
+  font: 700 clamp(26px, 2.6vw, 46px)/1.1 var(--type);
+  transform: skew(-10deg);
+  transform-origin: left bottom;
+}
+#windTunnel h2::before {
+  content: '';
+  width: 1em;
+  height: 0.5em;
+  background: repeating-conic-gradient(var(--paper) 0 25%, var(--rosso) 0 50%) 0 0/0.5em 0.5em;
+}
+#windTunnel .wt-heading > div,
+#windTunnel .wt-tools span {
+  color: #d5d4d0;
+  font-size: clamp(12px, 0.94vw, 16px);
+  text-shadow: 0 1px 3px #000;
+}
+#windTunnel button {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 1.35em;
+  background: #16181a;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+#windTunnel:lang(en) button {
+  font-size: 16px;
+}
+#windTunnel button:hover {
+  background: #343638;
+}
+#windTunnel .wt-exit,
+#windTunnel button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--paper);
+}
+#windTunnel button[aria-pressed='true'] {
+  box-shadow: inset 0 -4px var(--rosso);
+}
+#windTunnel .wt-pause,
+#windTunnel .wt-exit:hover {
+  color: white;
+  background: var(--rosso);
+}
+#windTunnel .wt-pause:hover {
+  background: #ae2016;
+}
+#windTunnel .wt-pause::before {
+  content: '';
+  width: 4px;
+  height: 13px;
+  border-inline: 4px solid;
+}
+#windTunnel .wt-pause.paused::before {
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+  border-left: 12px solid;
+  border-right: none;
+}
+#windTunnel kbd {
+  display: inline;
+  min-width: auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 4px 6px;
+  color: inherit;
+  font: 700 11px/1 var(--mono);
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  box-shadow: none;
+}
+#windTunnel .wt-bottom {
+  bottom: 0;
+}
+#windTunnel .wt-tools {
+  margin-bottom: 12px;
+}
+#windTunnel .wt-tools span {
+  margin-right: auto;
+}
+#windTunnel .wt-desk {
+  display: grid;
+  pointer-events: auto;
+  grid-template-columns: 21fr 26fr 26fr 15fr 12fr;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
+  padding: var(--lift) var(--end) max(var(--lift), env(safe-area-inset-bottom)) var(--start);
+}
+#windTunnel .wt-desk > div {
+  min-width: 0;
+  white-space: nowrap;
+}
+#windTunnel .wt-desk > div + div {
+  padding-inline: var(--gap);
+  border-left: 1px solid #10121736;
+}
+#windTunnel .wt-desk > div:last-child {
+  padding-right: 0;
+}
+#windTunnel .wt-desk :is(span, label),
+#windTunnel .wt-identity div {
+  display: block;
+  font-size: clamp(13px, 1vw, 17px);
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+  color: #484a4b;
+  margin-bottom: 5px;
+}
+#windTunnel .wt-identity {
+  position: relative;
+}
+#windTunnel .wt-identity strong {
+  display: block;
+  text-transform: uppercase;
+  font: 700 clamp(32px, 3.2vw, 60px)/1 var(--type);
+  transform: skew(-11deg);
+  transform-origin: left bottom;
+}
+#windTunnel .wt-identity strong.long {
+  font-size: 2.05vw;
+}
+#windTunnel .wt-identity svg {
+  position: absolute;
+  left: calc(-1 * var(--start));
+  bottom: calc(-1 * max(var(--lift), env(safe-area-inset-bottom)));
+  width: calc(85% + var(--start));
+  height: calc(33px + var(--lift));
+  stroke: none;
+}
+#windTunnel output {
+  font: 700 clamp(36px, 3.4vw, 64px)/1 var(--type);
+}
+#windTunnel small {
+  font-size: clamp(14px, 1.15vw, 23px);
+  color: #525356;
+}
+#windTunnel output[for='windYaw'] + small {
+  font-size: 1.7em;
+  vertical-align: top;
+  color: inherit;
+}
+#windTunnel .wt-scale {
+  position: relative;
+  margin: 4px 5px 0;
+  height: 42px;
+  --origin: 0%;
+}
+#windTunnel .wt-scale:has(#windYaw) {
+  --origin: 50%;
+}
+#windTunnel .wt-scale > div {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 11px;
+  background: linear-gradient(90deg, #aaa9a4 min(var(--origin), var(--fraction)),
+    var(--rosso) 0 max(var(--origin), var(--fraction)), #aaa9a4 0) 0 8px/100% 3px no-repeat;
+}
+#windTunnel .wt-scale i {
+  width: 1px;
+  height: 9px;
+  display: flex;
+  justify-content: center;
+  padding-top: 13px;
+  background: linear-gradient(#343639 9px, transparent 9px);
+  color: #4a4b4d;
+  font: 600 12px/1 var(--mono);
+}
+#windTunnel .wt-scale i:empty {
+  background: #999894;
+  height: 4px;
+  padding: 0;
+}
+#windTunnel input {
+  appearance: none;
+  cursor: ew-resize;
+  position: absolute;
+  left: -5px;
+  top: -10px;
+  width: calc(100% + 10px);
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+#windTunnel input::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 20px;
+  background: var(--rosso);
+}
+#windTunnel input::-moz-range-thumb {
+  width: 10px;
+  height: 20px;
+  background: var(--rosso);
+  border: 0;
+  border-radius: 0;
+}
+#windTunnel input:focus-visible {
+  outline: 2px solid var(--ink);
+}
+@media (max-width: 1040px), (max-height: 560px) {
+  #windTunnel .wt-identity {
+    display: none;
+  }
+  #windTunnel .wt-desk {
+    grid-template-columns: 29fr 29fr 22fr 20fr;
+  }
+  #windTunnel .wt-desk > div:nth-child(2) {
+    padding-left: 0;
+    border: none;
+  }
+  #windTunnel .wt-desk :is(span, label) {
+    letter-spacing: 0.015em;
+    font-size: 12px;
+  }
+  #windTunnel .wt-tools button {
+    padding-inline: 12px;
+  }
+  #windTunnel output {
+    font-size: clamp(28px, 4vw, 36px);
+  }
+  #windTunnel .wt-scale i {
+    font-size: 10px;
+  }
+}
+@media (max-width: 760px) {
+  #windTunnel .wt-tools span,
+  #windTunnel kbd {
+    display: none;
+  }
+  #windTunnel .wt-tools button {
+    flex: 1;
+  }
+  #windTunnel button,
+  #windTunnel:lang(en) button {
+    height: 42px;
+    font-size: 14px;
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  #windTunnel h2 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 700px) and (min-height: 541px), (max-width: 539px) {
+  #windTunnel .wt-desk {
+    grid-template-columns: repeat(2, 1fr);
+    row-gap: 10px;
+  }
+  #windTunnel .wt-desk > div:nth-child(even) {
+    padding-left: 0;
+    border: none;
+  }
+  #windTunnel .wt-desk > div:nth-child(odd) {
+    padding-right: 0;
+  }
+  #windTunnel .wt-desk > div:nth-last-child(-n+2) {
+    border-top: 1px solid #10121736;
+    padding-top: 10px;
+  }
+  #windTunnel .wt-desk > div:nth-last-child(-n+2) output {
+    font-size: 24px;
+  }
+  #windTunnel .wt-scale i {
+    font-size: 11px;
+  }
+}
+@media (max-width: 420px) {
+  #windTunnel .wt-tools button {
+    padding-inline: 3px;
+  }
+  #windTunnel .wt-tools svg {
+    width: 18px;
+  }
+}
+@media (max-height: 540px) {
+  #windTunnel {
+    --lift: 8px;
+    --edge: 9px;
+    --gutter: 12px;
+    --gap: 11px;
+  }
+  #windTunnel h2 {
+    font-size: 19px;
+    margin-bottom: 2px;
+  }
+  #windTunnel .wt-tools {
+    margin-bottom: 5px;
+  }
+  #windTunnel button,
+  #windTunnel:lang(en) button {
+    height: 34px;
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  #windTunnel .wt-desk :is(span, label) {
+    margin-bottom: 2px;
+    font-size: 11px;
+  }
+  #windTunnel output {
+    font-size: 24px;
+  }
+  #windTunnel .wt-scale {
+    margin-top: 0;
+    height: 34px;
+  }
+  #windTunnel small {
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,107 @@
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+const { mkdirSync } = require('node:fs')
+const { pathToFileURL } = require('node:url')
+const dir = '/tmp/apex-ims'
+mkdirSync(dir, { recursive: true })
+;(async () => {
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+  try {
+    const p = await browser.newPage({ viewport: { width: 1200, height: 750 } })
+    p.setDefaultTimeout(12000)
+    const errors = []
+    p.on('pageerror', (e) => errors.push(e.message))
+    const snap = async (name) => {
+      await p.waitForTimeout(400)
+      if (await panel.isVisible()) {
+        assert(
+          await panel.evaluate(
+            (el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1
+          ),
+          name + ': overflow'
+        )
+      }
+      await p.screenshot({ path: dir + '/paint-' + name + '.jpg', quality: 92 })
+    }
+    const panel = p.locator('#paintShop')
+    const code = p.locator('.pActions input')
+    const tab = (mode) => p.locator('[data-mode="' + mode + '"]').click()
+    await p.goto(
+      (process.env.APEX_URL || 'http://127.0.0.1:18727/APEX.html') +
+        '?car=930&track=monza&quality=cinema&paint=0&lang=zh&mix=palette'
+    )
+    await panel.waitFor()
+    const initial = await code.inputValue()
+    await p.locator('.pBook button').nth(17).click()
+    assert.equal(await code.inputValue(), '#194E37')
+    await snap('palette')
+    await tab('hsv')
+    await snap('hsv')
+    await p.locator('.pPad').click({ position: { x: 120, y: 24 } })
+    assert.notEqual(await code.inputValue(), '#194E37')
+    await tab('rgb')
+    await code.fill('843422')
+    await snap('rgb')
+    await p.locator('.pRGB input').first().press('End')
+    assert.equal(await code.inputValue(), '#FF3422')
+    await p.keyboard.press('Escape')
+    await p.waitForSelector('body:not(.painting)', { state: 'attached' })
+    await snap('dock')
+    await p.click('#garage')
+    await snap('cars')
+    await p.click('#tracksTab')
+    await snap('tracks')
+    await p.click('#dismiss')
+    await p.click('#mixPaint')
+    assert.equal(await code.inputValue(), initial)
+    assert(await p.isVisible('.pPad'))
+    await p.locator('.pPad').press('ArrowDown')
+    assert.notEqual(await code.inputValue(), initial)
+    await p.click('#oldPaint')
+    assert.equal(await code.inputValue(), initial)
+    await code.fill('#xyz')
+    assert(await p.isDisabled('#savePaint'))
+    await code.fill('#124467')
+    await p.click('#savePaint')
+    await p.waitForSelector('body:not(.painting)', { state: 'attached' })
+    assert.equal(new URL(p.url()).searchParams.get('paint'), '#124467')
+    await p.reload()
+    await p.setViewportSize({ width: 390, height: 844 })
+    await p.waitForSelector('#mixPaint')
+    await snap('phone')
+    await p.click('#mixPaint')
+    assert.equal(await code.inputValue(), '#124467')
+    await tab('hsv')
+    await snap('mobile')
+    await p.click('#discard')
+    await p.locator('.swatches button').nth(2).click()
+    assert.equal(new URL(p.url()).searchParams.get('paint'), '2')
+    await p.setViewportSize({ width: 844, height: 390 })
+    await snap('wide')
+    await p.click('#mixPaint')
+    await snap('widepanel')
+    await p.goto(
+      pathToFileURL('../../output/stock-car/APEX-Garage.html') + '?car=930&lang=en&mix=rgb&paint=%23FF3200'
+    )
+    await panel.waitFor()
+    assert.equal(await code.inputValue(), '#FF3200')
+    assert.equal(await p.textContent('#savePaint'), 'Apply')
+    await p.setViewportSize({ width: 1280, height: 720 })
+    await tab('hsv')
+    await snap('en')
+    await p.click('#discard')
+    await p.click('#garage')
+    await snap('garage-en')
+    await p.click('[data-id="wrx"]')
+    await p.click('#mixPaint')
+    await snap('wrx')
+    await p.setViewportSize({ width: 375, height: 812 })
+    await snap('wrx-mobile')
+    await p.setViewportSize({ width: 320, height: 568 })
+    await snap('compact')
+    assert.deepEqual(errors, [])
+    console.log('Paint tests passed')
+  } finally {
+    await browser.close()
+  }
+})()

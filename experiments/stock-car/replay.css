@@ -1,0 +1,446 @@
+.gpFlag {
+  display: inline-block;
+  width: 24px;
+  height: 16px;
+  background: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0) 0 0/8px 8px;
+  transform: skewX(-14deg);
+}
+#gpLink {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 19px 0 12px;
+  height: 34px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
+  font: 700 13px var(--type);
+  background: #111317e6;
+  color: var(--paper);
+}
+#gpLink b {
+  color: #ff4735;
+  font-size: 10px;
+}
+#gpLink:hover {
+  background: var(--rosso);
+}
+#gpLink:hover b {
+  color: white;
+}
+:is(.run, .tunnel, .painting, .clean, .directing) #gpLink {
+  display: none;
+}
+@media (max-width: 700px) {
+  #gpLink {
+    height: 30px;
+    font-size: 12px;
+    gap: 6px;
+    padding-left: 8px;
+    top: calc(100% + 6px);
+  }
+  #gpLink b {
+    display: none;
+  }
+  #gpLink .gpFlag {
+    width: 16px;
+  }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  body:not(.run) #locations {
+    top: max(15vh, 128px);
+  }
+}
+.replaying .hud,
+.replaying #shade {
+  display: none !important;
+}
+.replaying #screen {
+  cursor: default;
+}
+#gpPanel {
+  --pad: max(2vw, 16px);
+  --top: max(3.3vh, 16px);
+  --ink: rgba(12, 14, 17, 0.89);
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  color: var(--paper);
+  font: 700 15px/1 var(--type);
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.4s;
+}
+#gpPanel :is(button, select, input) {
+  pointer-events: auto;
+}
+#gpPanel.idle {
+  opacity: 0;
+  cursor: none;
+}
+#gpPanel.idle * {
+  pointer-events: none;
+}
+#gpTop,
+#gpModes,
+#gpRail,
+#gpSession {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  background: var(--ink);
+  height: 40px;
+  white-space: nowrap;
+}
+#gpTop {
+  top: var(--top);
+  left: var(--pad);
+  gap: 15px;
+  padding: 0 26px 0 10px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 15px) 100%, 0 100%);
+}
+#gpTop svg {
+  width: 97px;
+  fill: var(--paper);
+}
+#gpTop strong {
+  font: italic 900 17px/1 var(--type);
+  padding-left: 12px;
+  border-left: 1px solid #fff5;
+}
+#gpTop em {
+  color: #ff4a32;
+}
+#gpModes {
+  top: var(--top);
+  right: var(--pad);
+}
+#gpModes button,
+#gpRail button,
+#gpRail select {
+  height: 100%;
+  font: 700 14px/1 var(--type);
+  padding: 0 15px;
+  cursor: pointer;
+  color: var(--paper);
+  background: none;
+  border: none;
+  text-transform: uppercase;
+}
+#gpModes [aria-pressed='true'],
+#gpRail #gpPlay {
+  background: #d4281a;
+  color: white;
+}
+#gpModes #gpBack {
+  border-left: 1px solid #fff4;
+}
+#gpPanel button:hover,
+#gpPanel select:hover {
+  background: #404246;
+}
+#gpControls {
+  position: absolute;
+  bottom: var(--top);
+  left: var(--pad);
+  right: var(--pad);
+}
+#gpRail {
+  position: relative;
+  height: 46px;
+  padding-right: 5px;
+}
+#gpRail input {
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 28px;
+  margin: 0 9px;
+  cursor: pointer;
+  height: 20px;
+  background: linear-gradient(to right, #ff422d var(--played), #ffffff45 var(--played)) left center/100% 4px
+    no-repeat;
+}
+#gpRail input::-webkit-slider-thumb {
+  appearance: none;
+  width: 6px;
+  height: 14px;
+  background: var(--paper);
+}
+#gpRail time {
+  padding: 0 6px;
+  font: 700 13px var(--mono);
+}
+#gpRail #gpEnd {
+  color: #bbb;
+}
+#gpRail #gpPlay {
+  width: 46px;
+  flex: none;
+}
+#gpRail #gpReset {
+  font: 24px Arial;
+  padding: 0 11px;
+}
+#gpRail select {
+  background: #282b30;
+  padding: 0 8px;
+  margin-left: 10px;
+}
+#gpRail #clipCapture {
+  margin: 0;
+  padding: 0 12px;
+  height: 100%;
+}
+#gpBoard {
+  position: absolute;
+  top: calc(var(--top) + 48px);
+  left: var(--pad);
+}
+#gpSession {
+  position: relative;
+  background: #131519;
+  height: 32px;
+  gap: 14px;
+  padding: 0 12px;
+}
+#gpRows {
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  overflow-y: auto;
+  max-height: calc(100dvh - 2 * var(--top) - 148px);
+  scrollbar-width: thin;
+}
+#gpRows button {
+  display: grid;
+  grid-template-columns: 22px 34px 90px 34px;
+  align-items: center;
+  font: 700 clamp(12px, 1.67vh, 16px)/1 var(--type);
+  flex: none;
+  height: clamp(22px, calc((100dvh - 2 * var(--top) - 148px) / 20), 35px);
+  background: rgba(15, 16, 20, 0.82);
+  border-top: 1px solid #fff1;
+}
+#gpRows button[aria-pressed='true'] {
+  color: #13161a;
+  background: var(--paper);
+}
+#gpRows i {
+  border-left: 4px solid var(--stripe);
+  font: italic 900 1.16em var(--type);
+}
+#gpRows span {
+  text-align: left;
+  white-space: nowrap;
+  padding-left: 3px;
+}
+#gpRows small {
+  font: 700 10px var(--mono);
+}
+#gpTelemetry {
+  position: absolute;
+  right: var(--pad);
+  bottom: calc(var(--top) + 60px);
+  display: grid;
+  text-align: right;
+  gap: 6px;
+  padding: 12px 15px 12px 36px;
+  border-right: 6px solid var(--stripe);
+  background: linear-gradient(100deg, transparent 7%, var(--ink) 8%);
+}
+#gpTelemetry small {
+  font: italic 900 19px var(--type);
+  text-transform: uppercase;
+}
+#gpTelemetry strong {
+  font: italic 900 30px/1 var(--type);
+}
+#gpTelemetry span {
+  font: 700 12px var(--type);
+  opacity: 0.8;
+}
+#gpPanel.film :is(#gpBoard, #gpTelemetry, #gpRate, #gpCam, #gpLap) {
+  display: none;
+}
+#gpPanel.classified :is(#gpRate, #gpCam) {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #gpPanel {
+    transition: none;
+  }
+}
+.exporting #gpPanel,
+.capturing #gpExport,
+#gpPanel:not(.film) #gpExport {
+  display: none;
+}
+#gpPanel #gpLaunch:not([hidden]) {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--top) + 72px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  height: 48px;
+  padding: 0 31px 0 25px;
+  clip-path: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
+  color: white;
+  background: #d4281a;
+  font: italic 900 18px/1 var(--type);
+  white-space: nowrap;
+  cursor: pointer;
+}
+#gpPanel #gpLaunch:is(:hover, :focus-visible) {
+  background: #f13726;
+  box-shadow: inset 0 -4px #fff;
+}
+#gpLights:not([hidden]) {
+  display: flex;
+  position: absolute;
+  top: calc(var(--top) + 52px);
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 2px;
+}
+#gpLights i {
+  --lamp: #381011;
+  width: clamp(20px, 2.25vw, 34px);
+  aspect-ratio: 1 / 1.75;
+  border-radius: 3px;
+  background: radial-gradient(circle at 50% 25%, var(--lamp) 0 25%, #080a0c 27% 30%, transparent 32%),
+    radial-gradient(circle at 50% 75%, var(--lamp) 0 25%, #080a0c 27% 30%, transparent 32%), #1c1e21;
+  box-shadow: 0 1px 2px #0008;
+}
+#gpLights .lit {
+  --lamp: #ff2316;
+}
+@media (max-width: 670px), (max-height: 500px) {
+  #gpPanel #gpLaunch:not([hidden]) {
+    bottom: calc(var(--top) + 92px);
+    font-size: 15px;
+    height: 41px;
+  }
+  #gpPanel:has(#gpLaunch:not([hidden])) #gpTelemetry {
+    display: none;
+  }
+}
+#gpNotice {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  padding: 15px;
+}
+@media (max-width: 980px), (max-height: 570px) {
+  #gpRail button,
+  #gpModes button,
+  #gpRail select {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  #gpRail time {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+  #gpRail #gpEnd,
+  #gpRail #gpHide,
+  #gpRows span {
+    display: none;
+  }
+  #gpRows button {
+    grid-template-columns: 21px 32px 33px;
+    height: 26px;
+  }
+  #gpSession {
+    font-size: 13px;
+    padding: 0 6px;
+    justify-content: center;
+  }
+  #gpSession .gpFlag {
+    display: none;
+  }
+  #gpTelemetry strong {
+    font-size: 22px;
+  }
+  #gpTop svg {
+    width: 74px;
+  }
+  #gpTop strong {
+    font-size: 14px;
+  }
+}
+@media (max-width: 670px), (max-height: 500px) {
+  #gpRail #gpExport {
+    display: none;
+  }
+  #gpPanel {
+    --pad: 9px;
+    --top: 10px;
+  }
+  #gpTop,
+  #gpModes {
+    height: 34px;
+  }
+  #gpTop {
+    padding-right: 18px;
+  }
+  #gpTop strong,
+  #gpRail #gpReset {
+    display: none;
+  }
+  #gpRail {
+    height: 40px;
+  }
+  #gpRail #gpPlay {
+    width: 34px;
+  }
+  #gpRows {
+    max-height: min(35vh, 260px);
+  }
+  #gpRows button {
+    height: 30px;
+  }
+  #gpBoard {
+    top: 52px;
+  }
+  #gpPanel:not(.film) #gpRail {
+    height: auto;
+    min-height: 40px;
+    flex-wrap: wrap;
+    padding-right: 0;
+  }
+  #gpPanel:not(.film) #gpRail > * {
+    height: 36px;
+  }
+  #gpRail select {
+    margin: 0 2px;
+  }
+  #gpTelemetry {
+    bottom: calc(var(--top) + 85px);
+    gap: 2px;
+    padding: 6px 8px 6px 30px;
+  }
+  #gpTelemetry small {
+    font-size: 14px;
+  }
+}
+@media (max-width: 500px) {
+  #gpTop {
+    padding-left: 6px;
+  }
+  #gpTop svg {
+    width: 63px;
+  }
+  #gpModes button {
+    padding: 0 7px;
+  }
+  #gpPanel:not(.film) #gpRail #gpSeek {
+    flex-basis: calc(100% - 125px);
+  }
+  #gpRail {
+    justify-content: space-between;
+  }
+}
