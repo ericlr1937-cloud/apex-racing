@@ -6,6 +6,7 @@ import { field } from './replay-timing'
 import { distanceCars, patternFor } from './grid-distance'
 import { gridDecals } from './grid-decals'
 import { preparePortrait } from './mclaren'
+import { fitFormulaHelmet, removeBakedHelmet } from './racing-helmet'
 import { bodyPaint, racingSurfaces, pitReflections } from './grid-materials'
 
 // Each team has its own body, flank, pinstripe and trim. Teammates share
@@ -91,8 +92,12 @@ export function buildGrid(
   compact: boolean,
   probe: ReturnType<typeof pitReflections>,
   portrait?: T.Group,
+  filmHelmets = false,
 ) {
   const { tyres, triColour } = racingSurfaces(template, probe)
+  // The film uses a separate copy, leaving the interactive replay's meshes intact.
+  const fieldCar = filmHelmets ? template.clone(true) : template
+  if (filmHelmets) removeBakedHelmet(fieldCar.getObjectByName('Chassis')!)
   const shadow = new T.Mesh(
     new T.PlaneGeometry(3.4, 7),
     new T.MeshBasicMaterial({
@@ -120,7 +125,7 @@ export function buildGrid(
     const team = teamOf(c.number)
     const root = new T.Group()
     const closeUp = c.number === 81 && portrait ? preparePortrait(portrait, [...c.stops.keys()]) : undefined
-    const model = template.clone(true)
+    const model = fieldCar.clone(true)
     const chassis = model.getObjectByName('Chassis')
     const wheels = ['FL', 'FR', 'RL', 'RR'].map((id) => model.getObjectByName('Wheel_' + id)!)
     const pivots = ['FL', 'FR'].map((id) => model.getObjectByName('Steer_' + id)!)
@@ -147,6 +152,14 @@ export function buildGrid(
         )
       } else if (material.name === 'Compound') obj.material = rubber
     })
+    if (filmHelmets) {
+      fitFormulaHelmet(chassis!, c.number, team.colors, c.number === team.cars[1])
+      if (closeUp && portrait) {
+        const pilot = portrait.getObjectByName('Driver')!
+        removeBakedHelmet(pilot)
+        fitFormulaHelmet(pilot, c.number, team.colors, false)
+      }
+    }
     root.add(shadow.clone())
     scene.add(root)
     const state = car(finish, 0, 0)
@@ -208,7 +221,7 @@ export function buildGrid(
   const frustum = new T.Frustum()
   const clip = new T.Matrix4()
   const sphere = new T.Sphere(new T.Vector3(), 3.2)
-  function submit(camera: T.PerspectiveCamera, focus: (typeof grid)[number], scale: number, portraitShot = false) {
+  function submit(camera: T.PerspectiveCamera, focus: (typeof grid)[number], scale: number, portraitShot = false, portraitRange = 10) {
     const range = detailedRange(compact, camera.fov) * scale
     if (probe)
       probe.amount.value =
@@ -225,7 +238,7 @@ export function buildGrid(
         rig.root.visible = false
         continue
       }
-      rig.lod(distance, rig === focus || distance < range, portraitShot && rig === focus && distance < 10)
+      rig.lod(distance, rig === focus || distance < range, portraitShot && rig === focus && distance < portraitRange)
     }
     mid.flush()
     far.flush()

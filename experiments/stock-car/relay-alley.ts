@@ -3,9 +3,59 @@ import { batch, label, pick, rng, solid, type SetMaps } from './crosscut-set'
 
 export type Masonry = {map:T.Texture, normalMap:T.Texture, roughnessMap:T.Texture, aoMap:T.Texture}
 
+// Bake the spill from fixed fittings once, in street coordinates. The road,
+// kerbs and shop trim can then share the light without a light per shop.
+export function streetLighting(){
+  const w=128,h=2048
+  const pixels=new Uint8Array(w*h*4)
+  const map=new T.DataTexture(pixels,w,h)
+  map.minFilter=map.magFilter=T.LinearFilter
+  map.needsUpdate=true
+  function pool(x:number,z:number,rx:number,rz:number,level:number,tint:number){
+    const color=new T.Color(tint).multiplyScalar(level*255)
+    const u=(x+9)*w/18-.5,v=(53-z)*h/240-.5
+    const a=rx*w/18,b=rz*h/240
+    for(let j=Math.max(0,Math.ceil(v-b));j<=Math.min(h-1,v+b);j++){
+      for(let i=Math.max(0,Math.ceil(u-a));i<=Math.min(w-1,u+a);i++){
+        const r2=((i-u)/a)**2+((j-v)/b)**2
+        if(r2>=1)continue
+        const gain=(1-r2)**2/(1+3*r2),k=4*(j*w+i)
+        pixels[k]=Math.min(255,pixels[k]+gain*color.r)
+        pixels[k+1]=Math.min(255,pixels[k+1]+gain*color.g)
+        pixels[k+2]=Math.min(255,pixels[k+2]+gain*color.b)
+      }
+    }
+  }
+  function illuminate(mat:T.MeshStandardMaterial){
+    const prev=mat.onBeforeCompile,key=mat.customProgramCacheKey()
+    mat.customProgramCacheKey=()=>key+'-street-spill'
+    mat.onBeforeCompile=(s,gl)=>{
+      prev.call(mat,s,gl)
+      s.uniforms.streetSpill={value:map}
+      s.vertexShader='varying vec3 streetPoint;\n'+s.vertexShader.replace('#include <project_vertex>',`
+        #include <project_vertex>
+        #ifdef USE_INSTANCING
+          streetPoint=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+        #else
+          streetPoint=(modelMatrix*vec4(transformed,1.)).xyz;
+        #endif
+      `)
+      s.fragmentShader='uniform sampler2D streetSpill; varying vec3 streetPoint;\n'+s.fragmentShader.replace(
+        '#include <opaque_fragment>',`
+        vec2 streetUV=(streetPoint.xz-vec2(-9.,53.))/vec2(18.,-240.);
+        vec3 spill=texture2D(streetSpill,streetUV).rgb;
+        outgoingLight+=spill*diffuseColor.rgb*(1.-smoothstep(.4,2.9,streetPoint.y));
+        #include <opaque_fragment>
+      `)
+    }
+  }
+  return {pool,illuminate}
+}
+type StreetLighting=ReturnType<typeof streetLighting>
+
 // The shops, sky and both sides of the car appear on the wet stones in the
 // mirrored lens. Distort in view space using the actual cobble relief.
-function paving(scene:T.Scene,renderer:T.WebGLRenderer,stone:Masonry){
+export function paving(scene:T.Scene,renderer:T.WebGLRenderer,stone:Masonry,lighting?:StreetLighting){
   const mirror=new T.WebGLRenderTarget(960,540,{type:T.HalfFloatType,
     generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
   const lens=new T.PerspectiveCamera()
@@ -24,15 +74,42 @@ function paving(scene:T.Scene,renderer:T.WebGLRenderer,stone:Masonry){
       vec2 grain=texture2D(normalMap,vNormalMapUv).rg-.5;
       float moisture=smoothstep(.275,.685,texture2D(roughnessMap,vRoughnessMapUv*.347).g);
       float grazing=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),3.);
+      #ifdef RAIN_STREET
+      // Shallow water collects in the ruts and at the kerb. The large scale
+      // mask is fixed to the street even when the reflection camera moves.
+      vec2 p=streetPoint.xz;
+      float apron=smoothstep(3.7,4.66,abs(p.x));
+      float rut=1.-smoothstep(.07,.48,abs(abs(p.x)-.77));
+      vec2 drift=texture2D(normalMap,p*vec2(.37,.13)).rg-.5;
+      float catchment=texture2D(map,mat2(.8,.6,-.6,.8)*p*vec2(.088,.056)).g;
+      float pond=smoothstep(.088,.22,catchment+.048*rut+.069*apron-.029*moisture);
+      float depth=mix(.1,.88,pond);
+      vec2 ripple=(grain*(1.-depth)+drift*.28)*vec2(.044,.157);
+      vec3 sheen=textureLod(mirrorMap,clamp(q+ripple,.001,.999),mix(2.31,.62,depth)).rgb;
+      float coat=mix(.042,.22,depth)+grazing*mix(.29,.82,depth);
+      outgoingLight=outgoingLight*vec3(.76,.8,.86)*(1.-.58*depth)
+                    +min(vec3(6.),sheen)*coat;
+      outgoingLight*=1.-.26*apron;
+      #else
+      ${lighting?`
+      // Smooth patches hold a longer, clearer image between broken stones.
+      float film=smoothstep(.32,.65,texture2D(roughnessMap,vRoughnessMapUv*vec2(.32,.17)).g);
+      moisture=mix(moisture,1.-film,.51);
+      vec2 ripple=grain*vec2(.021,.109)*(.39+moisture);
+      vec3 sheen=textureLod(mirrorMap,clamp(q+ripple,.001,.999),.64+moisture*1.94).rgb;
+      `:`
       vec2 ripple=grain*vec2(.026,.135)*(.65+moisture);
       vec3 sheen=textureLod(mirrorMap,clamp(q+ripple,.001,.999),1.+moisture*1.74).rgb;
+      `}
       float verge=smoothstep(1.45,2.65,abs((vMapUv.x/13.-.5)*18.));
       float stain=texture2D(map,vMapUv*.237).g;
       outgoingLight+=min(vec3(8.),sheen)*(.025+.43*grazing)*(1.-.62*moisture);
       outgoingLight*=mix(.86+stain,.31+.87*stain,verge);
+      #endif
       #include <opaque_fragment>
     `)
   }
+  lighting?.illuminate(paving)
   const road=new T.Mesh(new T.PlaneGeometry(18,240).rotateX(-Math.PI/2),paving)
   road.position.z=-67
   road.name='road'
@@ -80,7 +157,7 @@ function sign(text:string,kind:number){
   return new T.MeshBasicMaterial({map,color:new T.Color(2.55,1.94,1.38)})
 }
 
-function storefront(seed:number,shutter:boolean){
+function storefront(seed:number,shutter:boolean,extended:boolean){
   const rand=rng(seed)
   const map=label(1024,512,g=>{
     if(shutter){
@@ -125,6 +202,14 @@ function storefront(seed:number,shutter:boolean){
       }
       for(let i=0;i<4;i++){
         const x=102+235*i,y=49+rand()*76
+        if(extended){
+          const glow=g.createRadialGradient(x,y+23,4,x,y+27,142)
+          glow.addColorStop(0,'#ffedb7ed')
+          glow.addColorStop(.36,'#ffa64d6d')
+          glow.addColorStop(1,'#ffc26900')
+          g.fillStyle=glow
+          g.fillRect(x-150,y-117,300,290)
+        }
         g.fillStyle='#302b29'
         g.fillRect(x,0,4,y)
         g.fillRect(x-28,y,60,12)
@@ -139,23 +224,67 @@ function storefront(seed:number,shutter:boolean){
       g.fillRect(0,127,1024,9)
     }
   })
-  return new T.MeshStandardMaterial({map,color:shutter?0xffffff:0x293231,roughness:shutter?.58:.163,
+  const mat=new T.MeshStandardMaterial({map,color:shutter?0xffffff:0x293231,roughness:shutter?.58:.163,
     metalness:shutter?.29:.46,emissiveMap:shutter?null:map,emissive:shutter?0:0xffdcab,emissiveIntensity:1.48})
+  if(extended&&!shutter){
+    // Fade the interior at glancing angles as the glazing takes over.
+    mat.emissive.setHex(0xffefde)
+    mat.emissiveIntensity=2.1
+    mat.onBeforeCompile=s=>{
+      s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        totalEmissiveRadiance*=vColor.rgb*(1.-.79*pow(1.-saturate(dot(normal,normalize(vViewPosition))),5.));
+      `)
+    }
+  }
+  return mat
 }
 
-function street(scene:T.Scene,maps:SetMaps,brick:Masonry,skyline:T.Texture){
+function eveningDetails(scene:T.Scene){
+  const blinds=label(128,192,g=>{
+    const grad=g.createRadialGradient(85,32,3,70,64,127)
+    grad.addColorStop(0,'#fff7df')
+    grad.addColorStop(.42,'#dba579')
+    grad.addColorStop(1,'#4f352f')
+    g.fillStyle=grad
+    g.fillRect(0,0,128,192)
+    g.fillStyle='#271f224c'
+    for(let j=1;j<177;j+=8)g.fillRect(0,j,128,2)
+    for(const x of [0,5,12,19,113,117,122])g.fillRect(x,0,9,192)
+  })
+  const paper=label(128,128,g=>{
+    const grad=g.createLinearGradient(0,0,0,128)
+    for(const [y,c] of [[0,'#73190d'],[.28,'#ff8134'],[.52,'#ffd288'],[.78,'#fd6122'],[1,'#821d0e']] as const)grad.addColorStop(y,c)
+    g.fillStyle=grad
+    g.fillRect(0,0,128,128)
+    g.fillStyle='#5c230875'
+    for(let i=0;i<128;i+=8)g.fillRect(0,i,128,1)
+  })
+  return {
+    lit:batch(scene,new T.PlaneGeometry(),new T.MeshBasicMaterial({map:blinds}),false),
+    lantern:batch(scene,new T.SphereGeometry(.5,16,12),
+      new T.MeshBasicMaterial({map:paper,color:new T.Color(3.2,2.2,1.1)}),false)
+  }
+}
+
+function street(scene:T.Scene,maps:SetMaps,brick:Masonry,skyline:T.Texture,lighting?:StreetLighting){
   const rand=rng(9336)
+  const detail=lighting?eveningDetails(scene):undefined
+  const dusk=rng(8213)
   const block=new T.BoxGeometry()
   const plane=new T.PlaneGeometry()
   const metal=batch(scene,block,solid(0xffffff,.47,.28))
-  const wood=batch(scene,block,solid(0xffffff,.81))
-  const stone=batch(scene,block,solid(0xffffff,.76,.01,maps.wall))
+  const timber=solid(0xffffff,.81),pavement=solid(0xffffff,.76,.01,maps.wall)
+  lighting?.illuminate(timber)
+  lighting?.illuminate(pavement)
+  const wood=batch(scene,block,timber)
+  const stone=batch(scene,block,pavement)
   const tube=batch(scene,new T.CylinderGeometry(.5,.5,1,10),solid(0xffffff,.44,.41))
   const pots=batch(scene,new T.CylinderGeometry(.5,.357,1,24),solid(0xffffff,.91,0,maps.wall))
   const light=batch(scene,block,new T.MeshBasicMaterial({color:new T.Color(7.1,4.5,2.4)}),false)
   const bulbs=batch(scene,new T.SphereGeometry(.5,9,7),new T.MeshBasicMaterial({color:new T.Color(6.5,3.4,1.2)}),false)
   const glass=batch(scene,block,solid(0xffffff,.19,.71),false)
-  const windows=[true,false,false,false].map((v,i)=>batch(scene,plane,storefront(765+i*134,v),false))
+  const windows=[true,false,false,false].map((v,i)=>batch(scene,plane,storefront(765+i*134,v,!!lighting),false))
   const signs=['春華茶樓','永安旅社','南港冰室','和平五金','東方照相','海風旅館','同興商行','港口咖啡',
     '江南綢緞','大光明戲院','南埠印務','遠洋郵局','新生書局','和平鐘錶','金記麵家','雲海飯店',
     '信達貨運','萬昌車行','通海旅社','南洋眼鏡','城南戲院','鳳凰理髮','海鷗相館','鴻運酒家']
@@ -241,6 +370,8 @@ function street(scene:T.Scene,maps:SetMaps,brick:Masonry,skyline:T.Texture){
     }
   }
   const iron=0x282c2c
+  const passages=[-17.4,-117.5]
+  const inPassage=(z:number)=>passages.some(p=>Math.abs(z-p)<1.08)
   const shades=[0x643327,0x273d39,0x282932,0x976744,0x7e2320]
   const rod=(ax:number,ay:number,az:number,bx:number,by:number,bz:number,width:number,c=iron)=>{
     const dx=bx-ax,dy=by-ay,dz=bz-az
@@ -248,7 +379,7 @@ function street(scene:T.Scene,maps:SetMaps,brick:Masonry,skyline:T.Texture){
   }
   for(const side of [-1,1]){
     const facing=-side*Math.PI*.5
-    for(let j=-36;j<156;j++){
+    for(let j=-36;j<(lighting?178:156);j++){
       const z=-j
       stone.add(3.47*side,.043,z,1.56,.162,.995,0xa39786)
       stone.add(2.64*side,.052,z,.16,.148,.99,pick(rand,[0x9d9890,0xc0b197,0x887d75]))
@@ -257,7 +388,7 @@ function street(scene:T.Scene,maps:SetMaps,brick:Masonry,skyline:T.Texture){
         for(let rib=-5;rib<=5;rib++)metal.add(2.39*side,.009,z+rib*.058,.28,.008,.022,0x6d6552)
       }
     }
-    for(let i=-5;i<=21;i++){
+    for(let i=-5;i<=(lighting?24:21);i++){
       const w=7.3,z=-(w*i+side*.91),n=i+5+(side>0?1:0)
       const h=pick(rand,[10.74,13.8,16.84]),d=3.68+.49*rand(),x=side*d
       const paint=pick(rand,[0xe3c29e,0xffebce,0x95644f,0xb8b5a7,0xceb59e,0xad8978])
@@ -281,13 +412,25 @@ function street(scene:T.Scene,maps:SetMaps,brick:Masonry,skyline:T.Texture){
       }
       const shutter=rand()<.35
       const shop=shutter?0:1+Math.floor(rand()*3)
-      windows[shop].add(f(.072),1.47,z,w-.61,2.69,1,shutter?pick(rand,[0xe1ddc1,0x98a9b1,0xa57160]):0xffffff,facing)
+      const tint=lighting?pick(dusk,[0xffecd8,0xc09e87,0xe1dace,0xffd6af,0xa69c92]):0xffffff
+      windows[shop].add(f(.072),1.47,z,w-.61,2.69,1,shutter?pick(rand,[0xe1ddc1,0x98a9b1,0xa57160]):tint,facing)
       const divs=shutter?2:8
       for(let j=0;j<=divs;j++)wood.add(f(.124),1.48,z+(j/divs-.5)*(w-.65),.094,2.68,j%4?.061:.118,trim)
       wood.add(f(.158),2.983,z,.22,.54,w-.6,trim)
       metal.add(f(.22),2.732,z,.25,.049,w-.71,iron)
       if(!shutter){
-        light.add(f(.205),2.686,z,.067,.027,w-.88)
+        if(lighting){
+          const warmth=new T.Color(tint).r
+          for(const dz of [-1.65,1.65]){
+            wood.add(f(.26),2.653,z+dz,.24,.085,3.2,trim)
+            light.add(f(.298),2.602,z+dz,.064,.021,1.12+dusk()*1.37,tint)
+            lighting.pool(f(.59),z+dz,2.84,2.9,.35*warmth,0xffbf78)
+          }
+          for(const dz of [-2.5,-1.66,-.83,.83,1.66,2.5]){
+            wood.add(f(.237),.442,z+dz,.035,.414,.039,trim)
+          }
+          metal.add(f(.247),.736,z,.072,.028,6.59,0x9d7548)
+        }else light.add(f(.205),2.686,z,.067,.027,w-.88)
         wood.add(f(.15),.45,z,.16,.59,w-.64,trim)
         wood.add(f(.15),2.105,z,.12,.095,w-.65,trim)
         for(const dz of [-.09,.09])rod(f(.203),.97,z+dz,f(.203),1.38,z+dz,.029,0xc2995e)
@@ -303,6 +446,20 @@ function street(scene:T.Scene,maps:SetMaps,brick:Masonry,skyline:T.Texture){
         }
         for(const dz of [-2.99,0,2.99])rod(f(.12),2.42,z+dz,f(1.46),2.858,z+dz,.028)
         rod(f(1.433),2.836,z-3.2,f(1.433),2.836,z+3.2,.051)
+        if(detail&&lighting&&!shutter&&dusk()<.46){
+          // Silk shades hang in pairs from the canopy's front rail.
+          const end=dusk()<.5?-1:1
+          for(const dz of [1.78,2.58]){
+            const p=z+dz*end
+            if(inPassage(p))continue
+            const y=2.28-.18*dusk()
+            rod(f(1.433),2.836,p,f(1.433),y+.21,p,.014)
+            detail.lantern.add(f(1.433),y,p,.36,.475,.36)
+            for(const cap of [-1,1])tube.add(f(1.433),y+.22*cap,p,.172,.044,.172,0x643623)
+            tube.add(f(1.433),y-.327,p,.024,.174,.024,0xa23114)
+            lighting.pool(f(1.433),p,1.43,1.62,.245,0xff803b)
+          }
+        }
       }
       const pipe=z-3.39
       tube.add(f(.294),h*.5,pipe,.117,h,.117,0x393834)
@@ -312,6 +469,9 @@ function street(scene:T.Scene,maps:SetMaps,brick:Masonry,skyline:T.Texture){
         for(const o of [-2.08,0,2.08]){
           wood.add(f(.085),y,z+o,.11,2.075,1.705,trim)
           glass.add(f(.153),y,z+o,.033,1.938,1.546,pick(rand,[0x29333d,0x293638,0x504b41,0x15191d]))
+          if(detail&&dusk()<.21){
+            detail.lit.add(f(.173),y,z+o,1.524,1.91,1,pick(dusk,[0xe2b589,0x927563,0xffdea2,0xc4d3df]),facing)
+          }
           for(const dz of [-.39,0,.39])wood.add(f(.187),y,z+o+dz,.048,1.93,.047,trim)
           for(const dy of [-.38,.36,.73])wood.add(f(.19),y+dy,z+o,.051,.047,1.57,trim)
           stone.add(f(.14),y-1.052,z+o,.4,.129,1.83,paint)
@@ -342,10 +502,17 @@ function street(scene:T.Scene,maps:SetMaps,brick:Masonry,skyline:T.Texture){
       // Wall bracket, filament and shade. Caps and sill fittings give the
       // short highlights that travel over the hood and glass.
       const lamp=z-2.873
-      rod(f(.12),3.42,lamp,f(1.926),3.42,lamp,.06)
-      rod(f(.23),3.86,lamp,f(1.22),3.42,lamp,.041)
-      tube.add(f(1.848),3.32,lamp,.377,.123,.377,iron)
-      bulbs.add(f(1.848),3.212,lamp,.166,.189,.166)
+      if(!lighting||(!inPassage(lamp)&&dusk()>.24)){
+        rod(f(.12),3.42,lamp,f(1.926),3.42,lamp,.06)
+        rod(f(.23),3.86,lamp,f(1.22),3.42,lamp,.041)
+        tube.add(f(1.848),3.32,lamp,.377,.123,.377,iron)
+        bulbs.add(f(1.848),3.212,lamp,.166,.189,.166)
+        if(lighting){
+          tube.add(f(1.848),3.266,lamp,.423,.026,.423,0x62533d)
+          light.add(f(1.848),3.248,lamp,.216,.016,.216,0xffe5b7)
+          lighting.pool(f(1.848),lamp,3.17,3.89,.42+.45*dusk(),0xffb65e)
+        }
+      }
       if(rand()>.28){
         const p=z-2.616
         const planter=weather()>.47
@@ -385,7 +552,7 @@ function street(scene:T.Scene,maps:SetMaps,brick:Masonry,skyline:T.Texture){
   }
   // Covered passages at the two ends of the lane. The nearer opening closes
   // the horizon on the reverse shot, the second frames the departing car.
-  for(const z of [-17.4,-117.5]){
+  for(const z of passages){
     const limestone=0xb3a38d
     for(const side of [-1,1]){
       worn.add(side*3.29,1.53,z,1.17,3.06,1.6,limestone)
@@ -413,17 +580,30 @@ function street(scene:T.Scene,maps:SetMaps,brick:Masonry,skyline:T.Texture){
     for(let j=-8;j<=8;j++)wood.add(.47*j,7.38,z,j%3?.049:.102,1.92,1.76,0x342b26)
     for(const y of [6.56,7.78,8.36])wood.add(0,y,z,7.9,.089,1.77,0x342b26)
     metal.add(0,8.54,z,8.18,.31,2.45,0x393636)
+    if(lighting){
+      tube.add(0,5.64,z,.051,.59,.051,iron)
+      tube.add(0,5.38,z,.481,.081,.481,iron)
+      bulbs.add(0,5.236,z,.29,.29,.29)
+      if(z===passages[1]){
+        const pendant=new T.PointLight(0xffbb79,34,9,2)
+        pendant.position.set(0,5.11,z)
+        scene.add(pendant)
+      }else lighting.pool(0,z,4.4,4.75,.34,0xffbb79)
+    }
   }
+  detail?.lit.commit()
+  detail?.lantern.commit()
   for(const b of [metal,wood,stone,tube,pots,light,bulbs,glass,leaf,fronts,worn,tower,occlusion,notices,...windows,...signs])b.commit()
 }
 
-export async function alley(scene:T.Scene,renderer:T.WebGLRenderer,car:T.Group,maps:SetMaps,[brick,stone]:Masonry[]){
-  const puddles=paving(scene,renderer,stone)
+export async function alley(scene:T.Scene,renderer:T.WebGLRenderer,car:T.Group,maps:SetMaps,[brick,stone]:Masonry[],extended=false){
+  const lighting=extended?streetLighting():undefined
+  const puddles=paving(scene,renderer,stone,lighting)
   const skyline=await new T.TextureLoader().loadAsync('/assets/facade-021a.jpg')
   skyline.wrapT=skyline.wrapS=T.RepeatWrapping
   skyline.repeat.set(2,4)
   skyline.colorSpace=T.SRGBColorSpace
-  street(scene,maps,brick,skyline)
+  street(scene,maps,brick,skyline,lighting)
   for(const side of [-1,1]){
     const lamp=new T.SpotLight(0xffdda5,7.8,13,.64,.95,1.93)
     lamp.position.set(.65*side,.63,-2.18)

@@ -4,10 +4,15 @@ import { clamp, course, isClassic, isGT, halfWidth, halfLength, modelId, type St
 import { classicSurface, lowBeam } from './classic'
 import { spiderDriver } from './driver'
 import { wet, elapsed } from './weather'
+import { wetClearcoat } from './wet-finish'
+import { quality } from './quality'
 import { fitDetails, surface } from './details'
 import { fitDistanceDetails } from './gt-details'
 import { raceGraphics } from './graphics'
 import { setCarPose, setRoadPose } from './pose'
+
+// Quality can change in the pit without reloading the current model.
+const paintWater = { get value() { return quality.level === 'standard' ? 0 : wet.value } }
 
 const shadowMap = stamp(128, 256, (g) => {
   g.filter = 'blur(11px)'
@@ -62,6 +67,8 @@ export function vehicle(source: T.Group, design?: T.Texture, baseColor = colors[
     if (mat.map) mat.map.anisotropy = 8
     if (isGT) surface(o, mat)
     else classicSurface(o, mat)
+    if (mat.name === 'paint' && mat instanceof T.MeshPhysicalMaterial)
+      wetClearcoat(mat, paintWater)
     if (!isGT && !isClassic) {
       // The remeshed cars lack baked occlusion. Attenuate the unoccluded
       // sky inside the cabin and behind the spokes, leaving direct light.
@@ -215,9 +222,9 @@ export function vehicle(source: T.Group, design?: T.Texture, baseColor = colors[
       geo.setAttribute('position',new T.BufferAttribute(p,3))
       spray=new T.Points(geo,new T.ShaderMaterial({
         transparent:true,depthWrite:false,
-        uniforms:{clock:elapsed,spread:{value:span-.14},offset:{value:axle},speed:{value:0}},
+        uniforms:{clock:elapsed,moisture:wet,spread:{value:span-.14},offset:{value:axle},speed:{value:0}},
         vertexShader:`
-          uniform float clock,spread,offset,speed;
+          uniform float clock,moisture,spread,offset,speed;
           varying float alpha;
           void main(){
             float t=fract(position.x+clock*(2.38+position.z*.65));
@@ -228,7 +235,7 @@ export function vehicle(source: T.Group, design?: T.Texture, baseColor = colors[
             vec4 eye=modelViewMatrix*vec4(local,1.);
             gl_Position=projectionMatrix*eye;
             gl_PointSize=clamp((.27+t*1.28)*1000./max(.2,-eye.z),1.,240.);
-            alpha=.016*(1.-t)*smoothstep(3.,28.,speed)*smoothstep(.2,1.6,-eye.z);
+            alpha=.016*(1.-t)*smoothstep(3.,28.,speed)*smoothstep(.2,1.6,-eye.z)*smoothstep(.05,.8,moisture);
           }`,
         fragmentShader:`
           varying float alpha;

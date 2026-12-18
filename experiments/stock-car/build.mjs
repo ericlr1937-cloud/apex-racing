@@ -1,6 +1,6 @@
 import { build } from 'esbuild'
 import { garageBuild } from './garage-build.mjs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { copyFile, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
@@ -154,7 +154,7 @@ const garage = html
     '<button id="pitQuality"',
     '<button id="pitWeather" aria-keyshortcuts="B">赛道天气 <span><b id="skyName"></b>　›</span></button><button id="pitQuality"'
   )
-  .replace('暂停后点「画质」', '按 B 或在暂停菜单中切换黄昏、晴天、阴天和阵雨。暂停后点「画质」')
+  .replace('暂停后点「画质」', '按 B 或在暂停菜单中切换黄昏、晴天、阴天和阵雨。海湾大道在阵雨之后还可选动态天气，每分钟经历一次晴雨变化。暂停后点「画质」')
   .replace(
     '在展车页右上角切换赛道。车手视角用 [ 和 ] 调整视野，Page Up / Down 调整座高。过线开始计时，车自动换挡。',
     '在展车页按 G 选车、T 换赛道、V 进风洞。印第安纳波利斯按 L 看激光扫描。上下拖动挡杆或按 E 升挡、Q 降挡，X 切回自动。过线开始计时。封闭座舱用 [ 和 ] 调整视野，Page Up / Down 调整座高。'
@@ -195,12 +195,14 @@ const garage = html
       '<!-- BUNDLE -->'
   )
 const { classic: omitted, ...common } = classic
+await copyFile(resolve(here, 'recordings/763932.mp3'), resolve(root, 'assets/grandstand.mp3'))
 for (const offline of [false, true]) {
   const draco = '../../node_modules/three/examples/jsm/libs/draco/gltf/'
   const { catalog, embedded } = await garageBuild(
     root,
     {
       ...common,
+      grandstand: 'assets/grandstand.mp3',
       score: 'assets/last-light.aac',
       gridStart: 'assets/shanghai-start.mp3',
       gridScore: 'assets/shanghai-racing.aac',

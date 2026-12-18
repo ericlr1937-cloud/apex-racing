@@ -1,0 +1,12 @@
+{
+  "grid":      { "location": "track",   "cuts": [0, 84, 108, 148, 192, 252], "end": 342 },
+  "shophouse": { "location": "alley",   "cuts": [342, 420, 462], "end": 492 },
+  "gallery":   { "location": "coast",   "cuts": [492, 540], "end": 588 },
+  "bay":       { "location": "harbour", "cuts": [588, 648, 696], "end": 756 },
+  "arches":    { "location": "alley",   "cuts": [756, 804], "end": 864 },
+  "ascent":    { "location": "mountain","cuts": [864, 932, 978, 1044, 1092], "end": 1152 },
+  "divide":    { "location": "mountain","cuts": [1152, 1194], "end": 1260 },
+  "flare":     { "location": "track",   "cuts": [1260], "end": 1380 },
+  "apex":      { "location": "track",   "cuts": [1380, 1434, 1476, 1524], "end": 1572 },
+  "lights":    { "location": "track",   "cuts": [1572, 1642], "end": 1728 }
+}

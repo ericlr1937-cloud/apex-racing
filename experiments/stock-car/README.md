@@ -1,5 +1,131 @@
 # APEX 车库 · 源码
 
+## 第三十三版 ·《骤雨》声场与微距 · 2026 年 12 月 16 日
+
+本机审阅文件位于 `output/stock-car/`。APEX-Crosswind-Resonance.mp4 是 89 秒正片，默认弦乐与钢琴，第二轨电子。APEX-Harbour-Resonance.mp4 截取 19.5 至 69.5 秒，保留第一轨。[同一时刻的画面对照](../../output/stock-car/APEX-Harbour-Resonance.jpg)左侧为第三十二版，右侧为本版。保留原有时间线，重拍 coast31、sprint31、rain31、alpine 和 crest，其他画面沿用 Review 版。两轨都重新混音，来源见[录音说明](recordings/crosswind.md)和[模型与环境素材声明](../../output/stock-car/模型与环境素材声明.md)。
+
+- 20.5 秒从 458 灯组拉开。24.5 秒后海湾街区增加柱廊、商铺和滨水座席。两车各自采集另一辆车的反光，商铺玻璃使用近似街景投影。
+- 34.29 至 36 秒推向 M4 右后轮。卡钳固定在车身，轮辐与刹车盘随车轮转动。特写采用每帧 42 次时间采样。接地胎形和排水是局部视觉模拟，不改变驾驶物理。
+- 48 至 69.5 秒补充程序化山脊、岩层、积雪与林线。保留原道路和驾驶轨迹。
+- 试玩按 M 开声，P 暂停，C 切视角。车型、转速、油门、升挡、对手位置、路面湿度和看台距离共同影响声场。引擎由程序合成，未经实车标定。用本目录的 `node drive-sound-check.mjs --listen` 可复现 APEX-Engine-Compare.m4a。依次为 911 Turbo、M4 CSL、458 Italia、F26，每车 5 秒，使用同一条转速曲线。
+
+在根目录运行 `npm run typecheck`、`npm test`、`npm run build`、`npm run test:city -- --weather`。本目录的 `node m4-check.mjs`、`node rally-check.mjs` 与 Web Audio 检查通过。M1 Pro、Chrome、1600 × 900 高画质下，M4 海湾雨天开声试跑和 930 离线海湾各采样 210 个动画回调间隔，第 95 百分位均为 16.7 毫秒。仅为本机短时采样。1080p 正片逐帧解码核对 2,136 帧和 14 章，两轨均为 48 kHz 立体声，综合响度分别为 −13.6 和 −13.8 LUFS，真峰值均为 −2.1 dBTP。
+
+## 第三十二版 ·《骤雨》精修 · 2026 年 12 月 16 日
+
+本机审阅文件保存在 `output/stock-car/`。APEX-Quays-Corner.mp4 用同一套新版环境，在海湾大道第一个弯以 120 km/h 沿中线行进，上方为原采样，下方为新采样。固定保险杠机位，8 秒，60 fps，无声。该对照按固定步长录制，不能用来衡量设备的实时帧率。
+
+[同机位对照图](../../output/stock-car/APEX-Harbour-Detail.jpg) 左旧右新。APEX-Harbour-Detail.mp4 截取第 19 至 44.5 秒。APEX-Crosswind-Detail.mp4 为 89 秒全片，沿用上一版剪辑，重拍 coast31、sprint31、rain31、alpine、crest 五段，其他画面取自上版审阅文件。1080p、24 fps，解码核对 2,136 帧，保留 14 章、原始署名和两条相同的音频码流。完整重拍方式见下一节。
+
+- 海湾采用按控制点间距细分的曲线。驾驶时显示两次物理计算之间的车身、车轮和机位姿态，画面延后一个物理步长，约 8.3 毫秒。固定机位不随转向输入摇动。山路仅抑制拍摄机位的高频颠簸。
+- M4 修正镜像轮组的三角面方向和轮心。四轮共用一张橡胶纹理。海湾使用车道磨痕、沥青补丁、磨损标线与排水设施，柱廊补足灯具和路肩细节。雨街修复路基遮住倒影的问题，积水和石板的反光分开处理。
+- 在项目根目录运行 `npm run typecheck`、`npm test`、`npm run build` 和 `npm run test:city -- --lap`。模型验证在本目录执行 `node m4-check.mjs` 和 `node rally-check.mjs`。M4 需要已下载的 car.glb。海湾 930 离线版辅助驾驶一圈 66.038 秒，无碰撞。本机 M1 Pro、Chrome、1600 × 900 高画质下，短时采样 210 个动画回调间隔，第 95 百分位为 16.7 毫秒。
+
+## 第三十一版 ·《骤雨》· 2026 年 12 月 16 日
+
+[36 镜分镜](../../output/stock-car/APEX-Crosswind.jpg) · [新镜头时间表](crosswind.json) · [摄影机](chasing-light.ts) · [车与雨](crosswind.ts) · [声音](grand-tour.py) · [素材声明](../../output/stock-car/模型与环境素材声明.md)
+
+沿用《远行》的发车、老街、山地和冲线段。红色 911 出镜从 33.75 秒减至 10.75 秒。片长仍是 89 秒，其中 20.5 至 43.5 秒全部重新拍摄。蓝车超越后通过剪辑进入雨街，海湾试驾另有连续天气变化。所有分段共用 24 fps 时间基准。
+
+| 时间 | 机位和声音 |
+| --- | --- |
+| 20.5 秒 | 从 911 的圆灯切到黄色 458 的前灯，沿右前轮拉开。八缸合成声提前进入 |
+| 24.5 秒 | 从海面斜俯拍，蓝色 M4 在另一条车道追近 |
+| 26.375 秒 | 镜头固定在观众一侧，转动跟拍。两车按各自到达时间改变声像与音高 |
+| 28.375 秒 | 切到 458 车侧，看 M4 超过自己，再从上方跟向 M4 |
+| 31.5 秒 | M4 保持构图切入雨街，接后轮扬水、迎面、屋顶俯视和街边雨棚下的镜头 |
+| 43.5 秒 | 短暂回到老街的 911，随后进入山路 |
+
+在本目录执行以下命令，所需环境见《回环》。已有《远行》分段时，可以复用未变更的八段，只拍 coast31、sprint31 和 rain31。拍摄需要 assets/downloads 下的 ferrari.glb、car.glb 及既有环境贴图。
+
+```sh
+CROSSCUT_DIR=/tmp/apex31-rain node crosscut.cjs render wind
+python3 grand-tour.py /tmp/apex31-rain ../../output/stock-car/APEX-Crosswind.mp4 --crosswind
+```
+
+本机生成 APEX-Crosswind.mp4（1080p 弦乐）、APEX-Crosswind-Night-720p.mp4（电子配乐）和 APEX-Crosswind-Review.mp4（1080p 双音轨、14 章）。本次另截取 19 至 44.5 秒作为 APEX-Harbour-Pass.mp4。两份单轨版逐帧解码各 2,136 帧，时间戳连续，灰度缩图未见相邻重复帧。审阅版的画面和两条音轨分别与独立版核对过码流哈希。
+
+海湾驾驶和影片共用店面、道路、海堤、码头水纹和路旁观众。建筑使用单张图集和视差模拟橱窗纵深。海面使用分层法线和环境反射。巴黎风格街道仍是拍摄布景。海湾动态天气从晴天经过起云、雨落、雨停到路面变干，按 B 可切回固定模式。天气改变视觉与雨刮状态，未调整轮胎抓地力。
+
+使用项目根目录的 `npm run test:city -- --weather` 核对离线版，`npm test` 覆盖天气曲线、切换赛道和时间跳转。本机 M1 Pro、Chrome、1600 × 900、高画质下，M4 雨天与 458 转阴各采 210 次动画帧回调，95 分位间隔分别为 16.8 与 16.7 毫秒。并行渲染影片时另一次试跑曾出现 66.7 毫秒峰值。短时采样无法代表全圈、所有机型或 GPU 单帧耗时。
+
+## 第三十版 ·《远行》· 2026 年 12 月 16 日
+
+[35 镜分镜](../../output/stock-car/APEX-Grand-Tour.jpg) · [新增镜头](grand-tour.json) · [全片顺序及混音](grand-tour.py) · [素材声明](../../output/stock-car/模型与环境素材声明.md)
+
+本机成片共 89 秒。放映版 APEX-Grand-Tour.mp4 为 1080p 弦乐与钢琴配乐，APEX-Grand-Tour-Night-720p.mp4 为 720p 电子配乐。APEX-Grand-Tour-Review.mp4 在同一条 1080p 画面上保留两条音轨，支持分章的播放器可直接跳转至以下镜头。
+
+| 时间 | 镜头 |
+| --- | --- |
+| 0 至 14.25 秒 | 上海发车，20 辆车错位排列，81 号头盔特写切向发车灯 |
+| 14.25 至 31.5 秒 | 从前轮进入老街，红色 911 经过柱廊和海湾 |
+| 31.5 至 43.5 秒 | 巴黎风格街景，沿街跟车、贴近后轮、迎面倒退、俯拍和路旁掠过 |
+| 43.5 至 55.5 秒 | 穿出拱门后俯拍车顶，切至山路四驱车 |
+| 55.5 至 62.5 秒 | 连续 7 秒从右后方斜向拉开，相对车辆的镜头高度从 5.4 米升至 48.4 米 |
+| 62.5 至 69.5 秒 | 车顶机位追向山脊，夕阳盖满画面 |
+| 69.5 至 89 秒 | 从阳光里回到上海，两车入弯、16 号头盔特写、维修区前冲线 |
+
+巴黎街景参考圣多米尼克街远望铁塔的构图，楼距和塔身尺度为镜头调整。人行横道画入石板路材质，随车的阴影和反射能跨过标线。新增布景和头盔用于离线拍摄，车库驾驶地图不变。近景方程式赛车按车队及车号区分头盔，远景沿用合批模型。911 和山路四驱车也有单独配色。
+
+在本目录运行下列命令。拍摄环境同下文《回环》。重新拍摄单个场景可把 `tour` 换为 `paris` 或 `alpine` 等段名。保留临时目录中的分段和两份 WAV 后，混音未变时可在最后一条命令加 `--reuse-audio`。
+
+```sh
+node chasing-light-cues.mjs
+node rally-check.mjs
+CROSSCUT_DIR=/tmp/apex30-grande node crosscut.cjs render tour
+python3 grand-tour.py /tmp/apex30-grande ../../output/stock-car/APEX-Grand-Tour.mp4
+```
+
+[山路检查](rally-check.mjs)使用片中四驱车及实际路面，每秒取 48 个姿态，并加密检查换镜附近的路段。1,090 个姿态内，胎面压入碎石 0.71 至 3.34 毫米，底部最小离地 220.6 毫米，轮胎和轮拱最小间隙 31.75 毫米。轮毂、螺栓和刹车件按各自所在车轮的外包圆柱单独检查。结果只覆盖所测行车路线及部件。
+
+终审后重拍了巴黎段，逐帧解码两份单音轨成片。各 2,136 帧，24 fps，时间戳连续，无相邻重复帧，仅片尾淡至黑场。审阅版含 13 章，画面与放映版、两条音轨与各自的独立版逐一核对过码流哈希。无人机拉远章节单独覆盖 55.5 至 62.5 秒。成片留在本机，分镜和生成脚本随源码保存。
+
+## 第二十九版 ·《逐光》· 2026 年 12 月 15 日
+
+[分镜](../../output/stock-car/APEX-Chasing-Light.jpg) · [剪辑表](chasing-light.json) · [素材声明](../../output/stock-car/模型与环境素材声明.md)
+
+片长 72 秒，分 10 段拍摄，共 30 个镜头。上海站布置 20 辆车和 10 组配色，发车时让两列赛车分别保持车距。开场切到第三辆车的车载机位，入弯时换到第四辆车，看前车排队进入弯心。领跑车和 16 号车的攻防按镜头编排，回放里的计时数据只用于起步参考。
+
+| 时间 | 镜头 |
+| --- | --- |
+| 0 至 14.25 秒 | 掠过维修区天桥，切头盔、发车灯和车阵，贴近迈凯伦前轮 |
+| 14.25 至 36 秒 | 立柱扫过车轮切入老街，沿 911 头灯切到临海柱廊，经过海湾大道后回到拱门下 |
+| 36 至 52.5 秒 | 俯视车顶切入山道，跟到四驱车后轮，再越过山脊推向夕阳 |
+| 52.5 至 72 秒 | 从夕阳中回到直道，两车并排，车群减速过一号弯，最后在亮灯的维修区前冲刺 |
+
+在本目录运行以下命令。环境与下方《回环》相同。前两条分别检查车距和输出试拍画面，后两条生成正式成片。用独立的临时目录保存分段，重新拍摄单段可将 `render chasing` 换成 `render grid` 等剪辑表中的段名。
+
+```sh
+node chasing-light-cues.mjs
+CROSSCUT_DIR=/tmp/apex29-lastlight node crosscut.cjs proof chasing
+CROSSCUT_DIR=/tmp/apex29-lastlight node crosscut.cjs render chasing
+python3 chasing-light.py /tmp/apex29-lastlight ../../output/stock-car/APEX-Chasing-Light.mp4
+```
+
+[车阵检查与引擎控制](chasing-light-cues.mjs)每秒从[拍摄轨迹](chasing-light-race.ts)取样 96 次。用沿车头方向的 6 米 × 2.2 米矩形检查所有车对，三段共检查 615,600 次，未检出相交。[混音](chasing-light.py)用前六辆车的速度生成转速、升降挡和声像变化，叠入现场录音。光线和额外布景只用于离线拍摄。
+
+本机已逐帧解码 1080p 和 720p 两版。各 1,728 帧，24 fps，BT.709，音轨为 48 kHz 双声道 AAC。时间戳连续，无相邻重复帧，最后一帧按设计淡至黑场。视频保留在本机，仓库只收录代码和分镜。
+
+## 第二十八版 ·《穿光》· 2026 年 12 月 15 日
+
+[转场六帧](../../output/stock-car/APEX-Through-the-Sun.jpg) · [素材声明](../../output/stock-car/模型与环境素材声明.md)
+
+《穿光》沿用《回环》前两次转场。3.75 秒从迈凯伦前轮进入窄巷，10.5 秒俯拍 911 车顶切到山路。随后镜头越过四驱车，向夕阳推近，在第 15 秒从同一轮太阳拉开，追上上海主直道的迈凯伦。最后升到赛道上方。
+
+[镜头轨迹](relay.ts)与[夕阳渲染](sunset.ts)让两地的太阳在切点沿同一方向移动。天空、车身反射和眩光共用环境贴图中的太阳方位，山脊和看台可以挡住光源。为让观众看清入光和出光的过程，画面中放大了日轮。[混音](relay-film.py)在切点前两帧收弱引擎声，出光时让换挡声与低鼓同时落下。
+
+沿用下方《回环》的拍摄环境。在本目录执行后两条命令即可重建成片。第一条用于预览关键帧。
+
+```sh
+CROSSCUT_DIR=/tmp/apex28-sun node crosscut.cjs proof sunset
+CROSSCUT_DIR=/tmp/apex28-sun node crosscut.cjs render sunset
+python3 relay-film.py /tmp/apex28-sun ../../output/stock-car/APEX-Through-the-Sun.mp4 --sunset
+```
+
+本机已逐帧解码 20 秒成片（1920×1080、24 fps、BT.709、48 kHz 双声道 AAC）。480 帧中未检出全黑、全白或相邻重复帧。用原始分段重建的《回环》与原成片哈希一致。新镜头仅用于离线拍摄，实时驾驶不加载这套效果。
+
+剪辑参考包括[红牛《One Shot》飞手访谈](https://www.redbull.com/us-en/one-shot-with-johnny-schaer)中的跟拍路线设计、[红牛澳洲公路片](https://www.redbull.com/int-en/daniel-ricciardo-red-bull-racing-road-trips-australia)中不同赛车在同一路线相遇的安排，以及[保时捷《Drive2Extremes》拍摄手记](https://newsroom.porsche.com/christophorus/en/2021/399/drive-2-extremes-taycan-cross-turismo-johnny-fpv.html)中用相同路线衔接雪地与沙漠的做法。成片没有使用这些影片的画面或声音。
+
 ## 第二十七版 ·《回环》· 2026 年 12 月 15 日
 
 [全片分镜](../../output/stock-car/APEX-Full-Circle.jpg) · [代码与协作](../../README.md) · [素材声明](../../output/stock-car/模型与环境素材声明.md)

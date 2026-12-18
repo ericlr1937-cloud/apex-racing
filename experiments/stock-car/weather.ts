@@ -4,16 +4,32 @@ import { t } from './language'
 import { quality } from './quality'
 
 export const conditions = ['sunset', 'clear', 'overcast', 'rain'] as const
-type Condition = (typeof conditions)[number]
+const harbourConditions = [...conditions, 'dynamic'] as const
+type Condition = (typeof harbourConditions)[number]
 const labels = {
   sunset: ['黄昏', 'Sunset'],
   clear: ['晴天', 'Clear'],
   overcast: ['阴天', 'Overcast'],
   rain: ['阵雨', 'Rain'],
+  dynamic: ['动态天气', 'Dynamic'],
 }
 export const wet = { value: 0 }
+export const precipitation = { value: 0 }
+export const cloudCover = { value: 0 }
 export const fenceShade = { value: 1 }
 export const elapsed = { value: 0 }
+// The surface holds water through the clearing spell. Absolute time keeps a
+// Director seek or a repeated export sample identical to forward playback.
+export function harbourWeather(seconds: number) {
+  const time = ((seconds % 60) + 60) % 60
+  const ramp = (from: number, to: number) => T.MathUtils.smoothstep(time, from, to)
+  return {
+    time,
+    cover: ramp(5, 20) - ramp(40, 52),
+    rain: ramp(18, 26) - ramp(33, 40),
+    water: ramp(18, 30) - ramp(40, 58),
+  }
+}
 export const daylight = {
   direction: new T.Vector3(-0.46, 0.23, 0.88).normalize(),
   direct: 1,
@@ -38,19 +54,35 @@ export function atmosphere(
   base: () => T.Texture,
   skies: { sunset?: T.Texture; overcast?: T.Texture }
 ) {
-  const specified = new URLSearchParams(location.search).get('weather')
-  let choice = conditions.find((k) => k === specified)
+  const params = new URLSearchParams(location.search)
+  let choice = harbourConditions.find((k) => k === params.get('weather'))
+  const offset = Number(params.get('weatherTime'))
+  let start = 0
   let current: Condition = 'clear'
   let extra: T.WebGLRenderTarget | undefined
   let lastMap: T.Texture | undefined
   const defaults = () => (hasGarage && (trackId === 'monza' || trackId === 'quays') ? 'sunset' : 'clear')
   const rain = showers()
   if (hasGarage) scene.add(rain)
+  let clouds: ReturnType<typeof cloudFront> | undefined
+  const warm = new T.Color(0xffe4be), cold = new T.Color(0xdce9ff)
+  const skylight = new T.Color(0xd1e3ff), muted = new T.Color(0xc6d6ef)
+  const ground = new T.Color(0xaf9eac), damp = new T.Color(0x868991)
+  const dryHaze = new T.Color(0x948f8d), paleHaze = new T.Color(0xc0cad5), stormHaze = new T.Color(0x8797a8)
   const position = new T.Vector3()
   const forward = new T.Vector3()
   function select(reset = false) {
     if (reset) lastMap = undefined
-    current = hasGarage ? (choice ?? defaults()) : 'clear'
+    const previous = current
+    const available = choice === 'dynamic' && trackId !== 'quays' ? undefined : choice
+    current = hasGarage ? (available ?? defaults()) : 'clear'
+    if (clouds && current !== 'dynamic') {
+      scene.remove(clouds)
+      clouds.geometry.dispose()
+      clouds.material.dispose()
+      skies.overcast?.dispose()
+      clouds = undefined
+    }
     const dusk = current === 'sunset',
       storm = current === 'rain',
       grey = storm || current === 'overcast'
@@ -75,8 +107,11 @@ export function atmosphere(
     scene.backgroundIntensity = map ? (dusk ? 0.23 : storm ? 0.33 : 0.75) : 0.19
     scene.environmentIntensity = map ? (dusk ? 0.26 : storm ? 0.39 : 0.62) : 0.89
     wet.value = Number(storm)
+    precipitation.value = Number(storm)
+    cloudCover.value = Number(grey)
     fenceShade.value = current === 'clear' ? 1 : 0
     rain.visible = storm
+    rain.geometry.setDrawRange(0, Infinity)
     light.ambient = map ? (dusk ? 0.17 : storm ? 0.18 : 0.26) : 0.42
     light.haze = grey ? 0.08 : dusk ? 0.6 : 1
     light.fill = storm ? 0.42 : grey ? 0.63 : dusk ? 0.86 : 1
@@ -93,9 +128,47 @@ export function atmosphere(
       storm ? 0x8797a8 : grey ? 0xc0cad5 : dusk ? 0xffc28a : isRoadCourse ? 0x948f8d : 0xe3d0b4,
       (isRoadCourse ? 0.00172 : 0.00345) * (storm ? 2.4 : grey ? 1.38 : dusk ? 1.17 : 1)
     )
+    if (current === 'dynamic') {
+      if (previous !== current) start = elapsed.value
+      if (!clouds) {
+        clouds = cloudFront(skies.overcast)
+        scene.add(clouds)
+      }
+      update()
+    }
+  }
+  function update(filmTime?: number) {
+    if (!clouds) return false
+    const seconds = filmTime ?? (elapsed.value - start)
+    const { time, cover, rain: intensity, water } = harbourWeather(seconds + (Number.isFinite(offset) ? offset : 0))
+    cloudCover.value = cover
+    precipitation.value = intensity
+    wet.value = water
+    fenceShade.value = 1 - cover
+    clouds.material.uniforms.phase.value = time
+    clouds.visible = cover > 0
+    rain.visible = intensity > 0
+    rain.geometry.setDrawRange(0, 2 * Math.ceil(dropCount * Math.sqrt(intensity)))
+    // Keep the same solar direction and light probe through the front.
+    // Only the sky layer, irradiance and haze change, without re-filtering HDR.
+    scene.environmentIntensity = .89 - .27 * cover - .23 * intensity
+    light.ambient = .42 - .16 * cover - .08 * intensity
+    light.haze = 1 - .92 * cover
+    light.fill = 1 - .37 * cover - .21 * intensity
+    light.direct = 1 - .94 * cover
+    sun.intensity = 4.4 - 3.82 * cover - .37 * intensity
+    sun.color.copy(warm).lerp(cold, cover)
+    fill.color.copy(skylight).lerp(muted, cover)
+    fill.groundColor.copy(ground).lerp(damp, cover)
+    if (scene.fog instanceof T.FogExp2) {
+      scene.fog.color.copy(dryHaze).lerp(paleHaze, cover).lerp(stormHaze, intensity)
+      scene.fog.density = .00172 * (1 + .38 * cover + 1.02 * intensity)
+    }
+    return true
   }
   function cycle() {
-    choice = conditions[(conditions.indexOf(current) + 1) % conditions.length]
+    const options: readonly Condition[] = trackId === 'quays' ? harbourConditions : conditions
+    choice = options[(options.indexOf(current) + 1) % options.length]
     select()
     const url = new URL(location.href)
     url.searchParams.set('weather', choice)
@@ -130,11 +203,52 @@ export function atmosphere(
     light.shade = trackId === 'monza' ? 0.22 + 0.78 * T.MathUtils.smoothstep(Math.abs(s - 178), 3.6, 7.8) : 1
   }
   select()
-  return { tick, cycle, select, name: () => t(labels[current][0], labels[current][1]) }
+  return { tick, cycle, select, update, name: () => t(labels[current][0], labels[current][1]) }
 }
 
+// Reuse the existing pure-sky HDR, advancing its lower cloud bank across
+// the clear environment. Drawing at the far plane also works in both mirrors.
+function cloudFront(map?: T.Texture) {
+  const shell = new T.Mesh(new T.BoxGeometry(), new T.ShaderMaterial({
+    side: T.BackSide, depthWrite: false, transparent: true,
+    uniforms: {
+      overcast: { value: map ?? null }, hasSky: { value: !!map },
+      phase: { value: 0 }, cover: cloudCover, rainfall: precipitation,
+    },
+    vertexShader: `
+      varying vec3 ray;
+      void main(){
+        ray=position;
+        vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+        gl_Position=p.xyww;
+      }`,
+    fragmentShader: `
+      uniform sampler2D overcast;
+      uniform bool hasSky;
+      uniform float phase,cover,rainfall;
+      varying vec3 ray;
+      void main(){
+        vec3 d=normalize(ray);
+        float yaw=atan(d.z,d.x)*.15915494+.744+phase*.0014;
+        vec2 uv=vec2(fract(yaw),.5+asin(max(.002,d.y))*.31830989);
+        vec3 sky=hasSky?texture2D(overcast,uv).rgb:vec3(.64,.71,.81);
+        float density=clamp(.6-sky.g,-.35,.4);
+        float front=.5+.19*d.x+.13*d.z-.085*d.y-.19*density;
+        float alpha=smoothstep(front-.17,front+.17,cover);
+        vec3 tint=mix(vec3(1.),vec3(.9,.96,1.08),rainfall);
+        gl_FragColor=vec4(sky*tint*mix(.75,.33,rainfall),alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }))
+  shell.frustumCulled = false
+  shell.renderOrder = -20
+  return shell
+}
+
+const dropCount = 1700
 function showers() {
-  const points = new Float32Array(1700 * 6)
+  const points = new Float32Array(dropCount * 6)
   let seed = 107
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   for (let i = 0; i < points.length; i += 6) {
@@ -145,18 +259,18 @@ function showers() {
   const drops = new T.LineSegments(
     geometry,
     new T.ShaderMaterial({
-      uniforms: { clock: elapsed },
+      uniforms: { clock: elapsed, rainfall: precipitation },
       transparent: true,
       depthWrite: false,
       vertexShader: `
-      uniform float clock;
+      uniform float clock,rainfall;
       varying float fade;
       void main(){
         vec3 cell=vec3(26.,13.,26.);
         vec3 p=mod(position*cell+vec3(2.8,-16.,-.8)*clock-cameraPosition,cell)-cell*.5;
         float tip=float(gl_VertexID%2);
         p+=vec3(.036,-.22,-.012)*tip;
-        fade=(.04+.27*tip)*smoothstep(1.7,4.,length(p));
+        fade=(.04+.27*tip)*smoothstep(1.7,4.,length(p))*sqrt(rainfall);
         gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*p,1.);
       }`,
       fragmentShader: `
@@ -173,7 +287,7 @@ export function rainGlass(scene: T.Scene) {
   const glass = new T.Mesh(
     new T.PlaneGeometry(1.73, 0.56),
     new T.ShaderMaterial({
-      uniforms: { clock: elapsed },
+      uniforms: { clock: elapsed, rainfall: precipitation },
       depthWrite: false,
       transparent: true,
       vertexShader: `
@@ -183,7 +297,7 @@ export function rainGlass(scene: T.Scene) {
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
       fragmentShader: `
-      uniform float clock;
+      uniform float clock,rainfall;
       varying vec2 pane;
       float hash(vec2 p){return fract(sin(dot(p,vec2(27.486,71.563)))*4357.42);}
       vec3 bead(float density,float age){
@@ -220,7 +334,7 @@ export function rainGlass(scene: T.Scene) {
         vec3 big=bead(42.,age),small=bead(88.,age);
         vec3 drop=big.y>small.y?big:small;
         float edge=1.-smoothstep(.58,.69,abs(pane.x-.64));
-        gl_FragColor=vec4(mix(vec3(.87,.94,1.)*drop.x,vec3(.05,.06,.067),blade),max(.7*drop.y,blade)*edge);
+        gl_FragColor=vec4(mix(vec3(.87,.94,1.)*drop.x,vec3(.05,.06,.067),blade),max(.7*drop.y*sqrt(rainfall),blade*smoothstep(.0,.16,rainfall))*edge);
       }`,
     })
   )

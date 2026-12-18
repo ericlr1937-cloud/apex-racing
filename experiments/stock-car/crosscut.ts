@@ -1,25 +1,58 @@
 /// <reference path="./three-r184.d.ts" />
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
+import { drive as streetRun } from './velocity/drive'
+import { rigBMW } from './club-rig'
+import { rigImport } from './import-rig'
+import { rainGlass } from './crosswind'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js'
 import { mountain } from './crosscut-mountain'
 import { city } from './crosscut-city'
 import { rig } from './crosscut-rig'
-import { relayTake } from './relay'
+import { aperture, relayTake } from './relay'
+import { glare } from './sunset'
+import { chasingLight, isChasingLight, sequence as reel } from './chasing-light'
+import { lastFrame } from './last-frame'
+import { passageStreet, windscreen, type PassageSample } from './passage-street'
+import { passageRidge } from './passage-ridge'
+import { launch } from './passage-launch'
+import { lastLight } from './last-light'
+import { sprint } from './impulse/sprint'
+import { flag } from './impulse/flag'
+import { plate } from './impulse/plate'
+import { sidewalk } from './impulse/sidewalk'
+import { start } from './impulse/start'
+import { pass } from './impulse/pass'
+import { stills } from './last-frame-camera'
 
 declare global {
   interface Window {
     prepare: Promise<void>
+    photograph?:string
+    passageTake?:PassageSample[]
+    raceTake?:ReturnType<typeof import('./flying-lap-plan').plan>['take']
     expose:(n:number,samples:number)=>string
   }
 }
 
-const set=new URLSearchParams(location.search).get('set')
-const highland=set==='mountain'||set==='ridge'
+const requested=new URLSearchParams(location.search).get('set')
+const pursuit=requested==='rain81'||requested==='sun81'||requested==='dash81'||requested==='pass81'
+const speed=requested==='streetRun'
+const take=speed?'apex':requested==='blue81'?'rain31':requested==='pass81'?'sprint31':requested==='start81'?'grid':requested==='flag81'?'apex':requested==='river81'?'river':requested==='dash81'?'coast31':requested==='rain81'?'rain31':requested==='sun81'?'coast31':requested==='finder'?'alpine':requested==='rainFinder'?'wake':requested
+const fullLap=take==='flyingLap'
+const witness=take==='lastFrame'||fullLap||take==='finishRoll'||take==='pickups'
+const passage=take==='wake'||take==='causeway'||take==='escarpment'||take==='launch'
+const chapter=take==='wake'?'paris':take==='causeway'||take==='launch'?'coast':take==='escarpment'?'mountain':
+  take==='river'?'track':witness?'harbour':isChasingLight(take)?reel[take].location:undefined
+let imprint:((canvas:HTMLCanvasElement,frame:number)=>HTMLCanvasElement)|undefined
+const sunset=take==='summit'||take==='slipstream'||!!chapter
+const set=take==='summit'?'ridge':take==='slipstream'?'flyby':take
+const highland=set==='mountain'||set==='ridge'||chapter==='mountain'
 const relay=set==='straight'||set==='lane'||set==='pit'||set==='arcade'||set==='ridge'||set==='flyby'
-const grandPrix=set==='straight'||set==='pit'||set==='flyby'
+const grandPrix=set==='straight'||set==='pit'||set==='flyby'||chapter==='track'
 const travel=(t:number)=>highland?17.6*t+.194*t*t:22.6*t+.872*t*t
 const {sin}=Math
 const renderer=new T.WebGLRenderer({powerPreference:'high-performance'})
@@ -39,7 +72,11 @@ const camera=new T.PerspectiveCamera(32,16/9,.062,624)
 
 async function models(){
   const basis = new KTX2Loader().setTranscoderPath('/basis/').setWorkerLimit(2).detectSupport(renderer)
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(basis)
+  const draco=new DRACOLoader().setDecoderPath('/draco/')
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(basis).setDRACOLoader(draco)
+  const spider=passage||witness||take==='coast31'||take==='sprint31'
+  const model=pursuit?'formula/MCL39-close.glb':spider?'downloads/ferrari.glb':take==='rain31'?'downloads/car.glb':
+    grandPrix?'formula/MCL39-close.glb':highland?'expansion/leszkikrov.glb':'930-web.glb'
   const load=async (url:string,colour=true)=>{
     const map=await new T.TextureLoader().loadAsync('/assets/'+url)
     map.anisotropy=8
@@ -48,13 +85,13 @@ async function models(){
     return map
   }
   const [gltf,sky,wall,pavement,normal,leaf,grass,grit] = await Promise.all([
-    loader.loadAsync('/assets/'+(grandPrix?'formula/MCL39-close.glb':highland?'expansion/leszkikrov.glb':'930-web.glb')),
-    new HDRLoader().loadAsync('/assets/qwantani_sunset_puresky_1k.hdr'),
+    loader.loadAsync('/assets/'+model),
+    new HDRLoader().loadAsync(take==='rain31'||take==='wake'?'/assets/kloofendal_overcast_puresky_1k.hdr':'/assets/qwantani_sunset_puresky_1k.hdr'),
     load('precast_concrete_wall_diff_1k.jpg'),load('asphalt_track_diff_1k.jpg'),
     load('asphalt_track_nor_gl_1k.jpg',false),load('reggreentreetexture.png'),
     load('grass_ground_diff_1k.jpg'),load('aerial_asphalt_01_diff_2k.jpg')
   ])
-  const masonry = set==='lane'||set==='arcade' ? await Promise.all(
+  const masonry = set==='lane'||set==='arcade'||chapter==='alley'||chapter==='paris' ? await Promise.all(
     ['brick','stone'].map(async name=>{
       const [map,normalMap,arm]=await Promise.all(['Diffuse','nor_gl','arm'].map(async kind=>{
         const tile=await basis.loadAsync('/assets/'+name+'-'+kind+'.ktx2')
@@ -66,12 +103,27 @@ async function models(){
       return {map,normalMap,roughnessMap:arm,aoMap:arm}
     })
   ) : []
-  basis.dispose()
+  const rivals=(requested==='pass81'||chapter==='track'&&(take!=='river'||requested==='river81'))?await Promise.all([
+    loader.loadAsync('/assets/formula/F26-field.glb').then(file=>file.scene),
+    fetch('/assets/formula/F26-distance.bin').then(r=>r.arrayBuffer()).then(buf=>new Uint8Array(buf))
+  ]):undefined
+  const parked=chapter==='paris'&&!passage?await Promise.all(['i20','brz'].map(async name=>
+    (await loader.loadAsync('/assets/fleet/'+name+'.glb')).scene))
+    :take==='sprint31'||witness||passage?[(await loader.loadAsync('/assets/downloads/car.glb')).scene]:undefined
+  const partner=pursuit?(await loader.loadAsync('/assets/downloads/'+(spider?'ferrari':'car')+'.glb')).scene:gltf.scene
+  if(spider)rigImport(partner,'458')
+  if(take==='sprint31'||witness||passage)rigBMW(parked![0])
+  if(take==='rain31')rigBMW(partner)
+  if(requested==='pass81')plate(parked![0])
+  if(requested==='blue81'||requested==='rain81')plate(partner)
+  if(requested==='blue81')partner.userData.approach=true
+  if(!speed)draco.dispose()
+  if(!speed)basis.dispose()
   const pmrem=new T.PMREMGenerator(renderer)
   scene.environment=scene.background=pmrem.fromEquirectangular(sky).texture
   pmrem.dispose()
-  sky.dispose()
-  return {car:gltf.scene,maps:{wall,pavement,normal,leaf,grass,grit},masonry}
+  if(!sunset)sky.dispose()
+  return {loader,partner,car:gltf.scene,maps:{wall,pavement,normal,leaf,grass,grit},masonry,sky:sunset?sky:undefined,rivals,parked}
 }
 
 function lighting(){
@@ -159,8 +211,8 @@ function lens(car:T.Group,t:number,yaw:number,pitch:number,turn:number){
 
 // Accumulate shutter samples in linear HDR. Bloom, rolloff and grain are applied
 // once, at display time. No temporal history is carried across edits.
-function film(){
-  const raw=new T.WebGLRenderTarget(1920,1080,{type:T.HalfFloatType,samples:4})
+function film(sun?:T.DirectionalLight){
+  const raw=new T.WebGLRenderTarget(1920,1080,{type:T.HalfFloatType,samples:speed?0:4})
   const stock=new T.WebGLRenderTarget(1920,1080,{
     type:T.HalfFloatType,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter
   })
@@ -181,13 +233,18 @@ function film(){
   })
   const finish = new T.ShaderMaterial({
     vertexShader,depthTest:false,depthWrite:false,
-    uniforms:{source:{value:stock.texture},frame:{value:0}},
+    uniforms:{source:{value:stock.texture},frame:{value:0},solar:{value:new T.Vector3()},approach:{value:0}},
     fragmentShader:`
       varying vec2 coord;
       uniform sampler2D source;
       uniform float frame;
+      ${sun?glare:''}
+      ${take==='rain31'?(pursuit?rainGlass.replaceAll('218.','168.').replaceAll('286.','228.'):rainGlass):''}
+      ${take==='wake'?windscreen:''}
       void main(){
         vec3 exposed=textureLod(source,coord,0.).rgb;
+        ${take==='rain31'?'exposed=droplets(exposed,coord);':''}
+        ${take==='wake'?'exposed=sprayOnGlass(exposed,coord);':''}
         vec3 halo=vec3(0.);
         for(int i=0;i<12;i++){
           float a=float(i)*2.39996;
@@ -198,6 +255,7 @@ function film(){
         }
         vec2 p=coord*2.-1.;
         exposed=(exposed+halo)*(1.048-.139*dot(p,p));
+        ${sun?'exposed=glass(exposed,coord);':''}
         gl_FragColor=vec4(exposed,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -213,8 +271,13 @@ function film(){
     stock.texture.generateMipmaps=false
     develop.uniforms.weight.value=1/samples
     for(let step=0;step<samples;step++){
-      const t=(frame+(relay ? .26 : 0)+.48*(step+.5)/samples)/24
-      move(t,step===0 || (relay && step===Math.floor(samples/2)),step,samples)
+      const shortPan=(take==='rain31'&&frame>=218)||(take==='sprint31'&&frame>=633&&frame<681)
+        ||(witness&&frame>=180&&frame<348)||(fullLap&&frame>=348)
+      const wheel=take==='rain31'&&frame>=67&&frame<108
+      const shutter=speed?(frame<96?.42:frame>=204&&frame<229||frame>=636&&frame<659?.216:.37):requested==='pass81'||requested==='start81'?.31:requested==='flag81'?(frame>=374?.205:.315):pursuit?(take==='rain31'&&frame>=168?.235:take==='rain31'&&frame>=48&&frame<84?.20:.36):take==='river'?.29:take==='pickups'?.3:take==='finishRoll'?.23:passage?(take==='wake'&&frame>=175?.23:.37):
+        wheel?.215:shortPan?.26:(take==='paris'&&frame>=222)||(take==='crest'&&frame>=1227)?.324:.48
+      const t=(frame+(relay || chapter ? .5-shutter*.5 : 0)+shutter*(step+.5)/samples)/24
+      move(t,step===0 || ((relay || !!chapter) && step===Math.floor(samples/2)),step,samples)
       renderer.setRenderTarget(raw)
       renderer.render(scene,camera)
       stock.texture.generateMipmaps=step===samples-1
@@ -224,18 +287,118 @@ function film(){
       renderer.autoClear=true
     }
     finish.uniforms.frame.value=frame
+    if(sun){
+      const solar=finish.uniforms.solar.value
+      solar.subVectors(sun.position,sun.target.position).normalize().multiplyScalar(490).add(camera.position).project(camera)
+      if(solar.z>1)solar.set(-2,-2,0)
+      else solar.set(.5+.5*solar.x,.5+.5*solar.y,.01065*camera.projectionMatrix.elements[5])
+      finish.uniforms.approach.value=take==='alpine'||fullLap?0:Math.exp(-.5*((frame+.5-(chapter?1260:360))/4.25)**2)
+    }
     renderer.setRenderTarget(null)
     renderer.render(print,lens)
-    return renderer.domElement.toDataURL('image/jpeg',.994).split(',')[1]
+    return (imprint?.(renderer.domElement,frame)??renderer.domElement).toDataURL('image/jpeg',speed?.987:.994).split(',')[1]
   }
 }
 
+// The monitor shows a live exposure of the same action at the same instant.
+// Only the later river exposure advances the file number.
+function finder(move:(t:number,update:boolean,step:number,count:number)=>void,wet:boolean){
+  const lcd=new T.WebGLRenderTarget(1440,960,{type:T.HalfFloatType,samples:2})
+  const prop=stills(scene,lcd.texture,true,true)
+  const expose=film()
+  window.expose=(frame,samples)=>expose(frame,samples,(t,update,step,count)=>{
+    prop.body.visible=false
+    camera.near=.062
+    camera.aspect=16/9
+    move(t,update,step,count)
+    const anchor=camera.position.clone()
+    camera.fov=wet?37.8:45.5
+    camera.aspect=1.5
+    camera.updateProjectionMatrix()
+    renderer.setRenderTarget(lcd)
+    renderer.render(scene,camera)
+    prop.body.visible=true
+    camera.near=.008
+    camera.aspect=16/9
+    const time=wet?15.54+(t*24-175)*.043:16.81-(t*24-1114)*.044
+    const focus=prop.pose(time,camera,anchor,wet?3.49:.375)
+    aperture(camera,focus,step,count,.0013)
+  })
+}
+
 async function prepare(){
-  const {car,maps,masonry}=await models()
+  scene.userData.impulseStreet=requested==='blue81'||requested==='rain81'
+  const {loader,partner,car,maps,masonry,sky,rivals,parked}=await models()
   const sun=lighting()
-  if(relay){
-    const move=await relayTake(set,scene,renderer,camera,car,maps,masonry,sun)
+  if(speed&&sky&&rivals){
+    const move=await streetRun(scene,renderer,camera,car,maps,sun,sky,rivals,loader)
+    const expose=film(sun)
+    window.expose=(frame,samples)=>expose(frame,samples,move)
+    return
+  }
+  if((requested==='flag81'||requested==='start81')&&sky&&rivals){
+    const move=await (requested==='flag81'?flag:start)(scene,camera,car,maps,sun,sky,rivals)
+    const expose=film(sun)
+    window.expose=(frame,samples)=>expose(frame,samples,move)
+    return
+  }
+  if(requested==='pass81'&&sky&&parked&&rivals){
+    const move=await pass(scene,renderer,camera,car,partner,parked[0],maps,sun,sky,rivals)
+    const expose=film(sun)
+    window.expose=(frame,samples)=>expose(frame,samples,move)
+    return
+  }
+  if(pursuit&&sky){
+    const wet=take==='rain31'
+    const drive=await sprint(scene,renderer,camera,car,partner,maps,masonry[1],sun,sky,parked??[],wet)
+    if(requested==='rain81')sidewalk(scene,parked!)
+    const move:typeof drive=(t,...args)=>drive(t-(requested==='dash81'?2:0),...args)
+    const expose=film(wet?undefined:sun)
+    window.expose=(frame,samples)=>expose(frame,samples,move)
+    return
+  }
+  if(take==='river'&&sky){
+    const shot=lastLight(scene,renderer,camera,car,maps,sun,sky,requested==='river81',rivals)
     const expose=film()
+    window.photograph=shot.photo
+    if(requested==='river81'){
+      window.expose=(frame,samples)=>expose(frame+(frame<54?6:58),samples,shot.move)
+      return
+    }
+    window.expose=(frame,samples)=>expose(frame,samples,shot.move)
+    return
+  }
+  if(passage&&sky){
+    const shot=take==='launch'?launch(scene,renderer,camera,car,parked![0],maps,sun)
+      :take==='escarpment'?await passageRidge(scene,renderer,camera,car,parked![0],maps,sun,sky)
+      :await passageStreet(take==='wake',scene,renderer,camera,car,parked![0],maps,masonry[1],sun,sky)
+    if(requested==='rainFinder')return finder(shot.move,true)
+    const expose=film(take==='causeway'?sun:undefined)
+    window.passageTake=shot.take
+    window.expose=(frame,samples)=>expose(frame,samples,shot.move)
+    return
+  }
+  if(witness&&sky){
+    const shot=await lastFrame(scene,renderer,camera,car,parked![0],maps,sun,sky,
+      take!=='lastFrame',take==='finishRoll',take==='pickups')
+    const expose=film(sun)
+    if(take!=='pickups'&&take!=='finishRoll')imprint=shot.imprint
+    window.photograph=shot.photo
+    window.raceTake=shot.take
+    window.expose=(frame,samples)=>expose(frame,samples,shot.move)
+    return
+  }
+  if(isChasingLight(take) && sky){
+    const move=await chasingLight(take,scene,renderer,camera,car,maps,masonry,sun,sky,rivals,parked)
+    if(requested==='blue81')sidewalk(scene,parked!,true)
+    if(requested==='finder')return finder(move,false)
+    const expose=film(take==='rain31'?undefined:sun)
+    window.expose=(frame,samples)=>expose(frame,samples,move)
+    return
+  }
+  if(relay){
+    const move=await relayTake(set,scene,renderer,camera,car,maps,masonry,sun,sky)
+    const expose=film(sunset?sun:undefined)
     window.expose=(frame,samples)=>expose(frame,samples,move)
     return
   }

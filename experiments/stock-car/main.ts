@@ -1,7 +1,8 @@
 /// <reference path="./three-r184.d.ts" />
 import * as T from 'three'
 import { t, tr } from './language'
-import { atmosphere, wet, elapsed } from './weather'
+import { atmosphere, wet, elapsed, precipitation } from './weather'
+import { driveSound } from './drive-sound'
 import { reflectionPass } from './reflections'
 import { createTunnel } from './wind'
 import { surveyView } from './ims'
@@ -50,7 +51,7 @@ import { clearTrackMaps, track, point, refreshMaps } from './track'
 import { surfaces } from './surfaces'
 import { venues } from './venues'
 import { colors as legacyPaint, sparks, vehicle } from './vehicle'
-import { cameraNames, carCamera, setRoadPose } from './pose'
+import { cameraNames, carCamera, samplePose, setRoadPose } from './pose'
 import { updateHud, refreshRoute, showBox } from './hud'
 
 const el = (id: string) => document.getElementById(id)!
@@ -229,11 +230,8 @@ function release(roots: T.Object3D[], keep: T.Texture[] = []) {
 function audio() {
   let ctx: AudioContext | undefined,
     gain: GainNode,
-    osc: Tones = []
-  type Tones = OscillatorNode[]
+    driving: ReturnType<typeof driveSound> | undefined
   let on = false,
-    lastRpm = -1,
-    lastGain = -1,
     lastSlip = -1
   let tyre: GainNode
   let recordBus: MediaStreamAudioDestinationNode | undefined
@@ -325,7 +323,6 @@ function audio() {
   }
   function initDrivingAudio(ctx: AudioContext) {
     gain = ctx.createGain()
-    gain.gain.value = 0
     gain.connect(ctx.destination)
     // Reuse a single band-limited noise loop as the tyres approach the grip limit.
     tyre = ctx.createGain()
@@ -343,26 +340,12 @@ function audio() {
     band.Q.value = 2.6
     source.connect(band).connect(tyre)
     source.start()
-    osc = [0, 1, 2].map((i) => {
-      const node = ctx.createOscillator()
-      node.type = i === 1 ? 'triangle' : 'sine'
-      node.connect(gain)
-      node.start()
-      return node
-    })
+    driving = driveSound(ctx, gain, source, hasGarage ? () => bytes('grandstand') : undefined)
   }
-  function sound(rpm: number, gas: boolean, paused: boolean, slip = 0) {
+  function sound(rpm: number, gas: boolean, paused: boolean, slip = 0, race?: Race, inside = false) {
     if (!ctx || !on) return
     const t = ctx.currentTime
-    if (lastRpm !== rpm) {
-      const f = rpm / 30
-      for (let i = 0; i < osc.length; i++)
-        osc[i].frequency.setTargetAtTime(f * [1, 1.506, 2.007][i], t, 0.065)
-      lastRpm = rpm
-    }
-    const level = paused ? 0 : gas ? 0.034 : 0.014
-    if (lastGain !== level) gain.gain.setTargetAtTime(level, t, 0.08)
-    lastGain = level
+    driving?.(rpm, race?.throttle ?? Number(gas), paused, race, inside, wet.value, precipitation.value)
     const scrub = paused ? 0 : Math.round(slip * 50) / 50
     if (lastSlip !== scrub) tyre.gain.setTargetAtTime(scrub * 0.17, t, 0.045)
     lastSlip = scrub
@@ -768,7 +751,7 @@ async function start() {
   }
   const chaseMount = new T.Object3D()
   let display: ReturnType<typeof wheelDisplay> | undefined
-  function follow() {
+  function follow(driverPose: typeof race.player) {
     if (race.mode === 'manual') {
       const name = cameraNames[chase]
       if (name === '车手') {
@@ -777,7 +760,7 @@ async function start() {
             .set(0, 0.744, -0.126)
             .applyQuaternion(player.root.quaternion)
             .add(player.root.position)
-          setRoadPose(chaseMount, race.player)
+          setRoadPose(chaseMount, driverPose)
           camera.quaternion.copy(chaseMount.quaternion)
           camera.rotateX(-0.18)
           camera.fov = camera.aspect < 1 ? 94 : 82
@@ -787,7 +770,7 @@ async function start() {
         return
       }
       if (name === '跟车') {
-        setRoadPose(chaseMount, race.player)
+        setRoadPose(chaseMount, driverPose)
         carCamera(camera, chaseMount, name)
       } else carCamera(camera, player.root, name)
       return
@@ -1265,7 +1248,10 @@ async function start() {
   }
   let prev = performance.now()
   const tick = 1 / 120
+  const lastPlayer = { ...race.player }, shownPlayer = { ...race.player }
+  const lastOther = { ...race.other }, shownOther = { ...race.other }
   let directing = false, reel = 0
+  let drivingTime = 0
   let prepare = false, oneTake = false
   let studioShadow: T.Scene | undefined
   let capture: ReturnType<typeof installCapture> | undefined
@@ -1285,12 +1271,15 @@ async function start() {
     orbit.enabled = !directing
     reel = 0
     if (directing) {
+      drivingTime = elapsed.value
       if (live && !stepped) sound.preview()
       story = new Race('manual')
       player.repair()
       prepare = !stepped && !capture?.active
       body.classList.toggle('preparing', prepare)
     } else {
+      elapsed.value = drivingTime
+      weather.update()
       if (oneTake) capture?.stop()
       sound.leave()
       prepare = oneTake = false
@@ -1315,6 +1304,7 @@ async function start() {
     car.visible = true
     other.root.visible = false
     elapsed.value = time
+    weather.update(time)
     lowBeam.value = gallery ? (spaces?.id==='roof'?1:0) : 1
     inCourt.value = stage === yard
     player.pose(story.player,lens,shot.seat !== undefined)
@@ -1454,20 +1444,25 @@ async function start() {
     const paused = blocked || waiting
     if (!blocked && race.mode !== 'garage') {
       elapsed.value += dt
-      if (wet.value) dirty = true
+      if (weather.update() || wet.value) dirty = true
     }
     if (waiting && !blocked) {
       const previous = race.player.steer
       race.steerOnGrid(dt, held)
       if (Math.abs(race.player.steer - previous) > 1e-6) dirty = true
     }
-    sound.sound(race.rpm, race.throttle > 0.1, paused, race.player.scrub)
+    sound.sound(race.rpm, race.throttle > 0.1, blocked, race.player.scrub, race,
+      race.mode === 'manual' && cameraNames[chase] === '车手')
     if (graphicsLost || document.hidden) return
     if (!paused && quality.adaptive && race.mode !== 'garage' && resolution.sample(rawSeconds)) resizeBuffer()
     if (!paused) {
       acc += dt * (race.slow ? 0.25 : 1)
       while (acc >= tick) {
         const last = race.player.steer
+        if (race.mode === 'manual') {
+          Object.assign(lastPlayer, race.player)
+          Object.assign(lastOther, race.other)
+        }
         race.advance(tick, held)
         if (Math.abs(race.player.steer - last) > 0.000001) dirty = true
         for (const hit of race.events) {
@@ -1506,7 +1501,9 @@ async function start() {
     if (dirty) {
       const drivingMount = race.mode === 'manual' && cameraNames[chase] !== '跟车'
       lowBeam.value = race.mode==='garage' ? (spaces?.id==='roof'?1:0) : wet.value||Number(weather.name()===t('黄昏','Sunset'))
-      player.pose(race.player, camera, drivingMount)
+      const rolling = race.mode === 'manual' && race.time > 0
+      const driverPose = rolling ? samplePose(lastPlayer, race.player, acc / tick, shownPlayer) : race.player
+      player.pose(driverPose, camera, drivingMount)
       const exhibition = orbit.enabled && (spaces?.stage ?? yard)
       inCourt.value = !!exhibition && exhibition === yard
       const stage = exhibition || scene
@@ -1516,8 +1513,8 @@ async function start() {
         player.root.rotation.set(0, 0, 0)
       }
       if (!orbit.enabled) {
-        other.pose(race.other, camera)
-        follow()
+        other.pose(rolling ? samplePose(lastOther, race.other, acc / tick, shownOther) : race.other, camera)
+        follow(driverPose)
       }
       const observer =
         race.mode === 'manual' && cameraNames[chase] === '车手' ? player.root.position : camera.position
@@ -1526,7 +1523,7 @@ async function start() {
       other.updateLOD(observer)
       updateHud(race, tr(cameraNames[chase]))
       if (race.mode === 'manual') box?.draw()
-      weather.tick(player.root, race.player.s)
+      weather.tick(player.root, driverPose.s)
       const driver = race.mode === 'manual' && cameraNames[chase] === '车手'
       // The wheel pitches and rolls with the sprung body, not the road-aligned camera.
       display?.(race, player.chassis, driver && carInfo?.id === 'formula', camera.aspect)

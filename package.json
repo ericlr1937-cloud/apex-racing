@@ -11,7 +11,7 @@
     "build": "node experiments/stock-car/build.mjs --garage",
     "preview": "python3 -m http.server 18727 --bind 127.0.0.1 --directory output/stock-car",
     "typecheck": "cd experiments/stock-car && tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --resolveJsonModule --skipLibCheck --lib dom,dom.iterable,es2022 *.ts",
-    "test": "cd experiments/stock-car && node test.mjs && node garage-test.mjs && node check-routes.mjs && node replay-timing-test.mjs",
+    "test": "cd experiments/stock-car && node test.mjs && node garage-test.mjs && node check-routes.mjs && node replay-timing-test.mjs && node dynamic-weather-test.mjs",
     "test:city": "node experiments/stock-car/harbour-test.cjs --offline"
   },
   "dependencies": {

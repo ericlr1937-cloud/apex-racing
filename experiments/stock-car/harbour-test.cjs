@@ -68,6 +68,23 @@ async function check() {
     await page.keyboard.up('w')
     await page.keyboard.press('c')
     await snap('hood')
+    if(process.argv.includes('--weather')){
+      for(const second of [0,15,27,42,55]){
+        await page.goto(base+'?'+config.replace('sunset','dynamic')+'&track=quays&drive=1&view=chase&weatherTime='+second)
+        await ready()
+        await page.keyboard.press('h')
+        await snap('front-'+second)
+        if(second===27){
+          await page.keyboard.down('w')
+          await page.waitForFunction(()=>Number(document.getElementById('speed').textContent)>25)
+          await snap('rain-on-the-move')
+          await page.keyboard.up('w')
+          await page.keyboard.press('b')
+          await page.waitForFunction(()=>new URL(location.href).searchParams.get('weather')==='sunset')
+          await snap('sunset-after-rain')
+        }
+      }
+    }
     if (process.argv.includes('--lap')) {
       await page.goto(base+'?'+config.replace('lang=zh','lang=en')+'&track=quays&drive=1&view=chase')
       await ready()

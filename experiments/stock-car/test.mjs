@@ -136,9 +136,28 @@ for (let s = 0; s <= lap; s += 0.5) {
   assert(Math.hypot(f.x - g.x, f.z - g.z) < 0.501 && Math.abs(f.bank - g.bank) < 0.003)
 }
 const mounts = await build({ entryPoints: [path('pose.ts')], write: false, bundle: true, format: 'esm' })
-const { carCamera, setCarPose, setRoadPose } = await import(
+const { carCamera, samplePose, setCarPose, setRoadPose } = await import(
   'data:text/javascript;base64,' + Buffer.from(mounts.outputFiles[0].contents).toString('base64')
 )
+// A 90 Hz display alternates one and two 120 Hz physics ticks per frame.
+// At constant speed every displayed step should still cover the same distance.
+{
+  const target = simulation.car(0, 0, 0)
+  let last = lap - 1
+  for (let i = 1; i <= 90; i++) {
+    const ticks = i * 120 / 90
+    const s = lap - 1 + Math.floor(ticks) * 0.25
+    const a = Object.freeze({ ...simulation.car(s, 0, 30), spin: 0.1 - Math.PI * 2 })
+    const b = Object.freeze({ ...simulation.car(s + 0.25, 1, 30), spin: -0.1 })
+    const alpha = ticks - Math.floor(ticks)
+    const shown = samplePose(a, b, alpha, target)
+    assert.equal(shown, target)
+    assert(Math.abs(shown.s - last - 30 / 90) < 1e-9)
+    assert(Math.abs(shown.spin - a.spin + 0.2 * alpha) < 1e-9)
+    assert.equal(shown.d, alpha)
+    last = shown.s
+  }
+}
 const root = new T.Group()
 const camera = new T.PerspectiveCamera(31, 16 / 9, 0.055, 1000)
 const offset = new T.Vector3(0, 0.55, -2.38)

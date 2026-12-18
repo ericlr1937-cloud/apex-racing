@@ -12,6 +12,21 @@ import {
 } from './race'
 import { point } from './track'
 
+// Draw both cars and their mounts on one timeline, one physics step behind.
+// Road distance is continuous across the finish. Only wheel rotation wraps.
+export function samplePose(previous: State, current: State, alpha: number, target: State) {
+  Object.assign(target, current)
+  target.s = T.MathUtils.lerp(previous.s, current.s, alpha)
+  target.d = T.MathUtils.lerp(previous.d, current.d, alpha)
+  target.yaw = T.MathUtils.lerp(previous.yaw, current.yaw, alpha)
+  target.steer = T.MathUtils.lerp(previous.steer, current.steer, alpha)
+  target.roll = T.MathUtils.lerp(previous.roll, current.roll, alpha)
+  target.pitch = T.MathUtils.lerp(previous.pitch, current.pitch, alpha)
+  const rotation = current.spin - previous.spin
+  target.spin = previous.spin + alpha * Math.atan2(Math.sin(rotation), Math.cos(rotation))
+  return target
+}
+
 // The lane rises on entry to the bank and falls on exit. Use the wheelbase as a
 // sampling interval, so the car follows that slope even near the outer wall.
 export function setRoadPose(root: T.Object3D, c: State) {

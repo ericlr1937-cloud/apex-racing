@@ -1,0 +1,5 @@
+{
+  "paris":  { "location": "paris",    "cuts": [0, 76, 121, 177, 222], "end": 288 },
+  "alpine": { "location": "mountain", "cuts": [864, 932, 978, 1044, 1212], "end": 1272 },
+  "crest":  { "location": "mountain", "cuts": [1152, 1194], "end": 1260 }
+}

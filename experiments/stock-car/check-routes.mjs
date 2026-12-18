@@ -93,11 +93,28 @@ function checkStrips(id) {
   }
 }
 
+// A position-continuous road can still alternate between going straight and
+// snapping into a turn. Probe the sparse Harbour Drive layout at 120 km/h.
+function checkHarbourTurns() {
+  const hz = 60
+  const step = 120 / 3.6 / hz
+  const rate = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle)) * hz * 180 / Math.PI
+  let peakChange = 0
+  for (let s = 0; s < sim.lap; s += step) {
+    const heading = course(s).heading
+    const before = rate(heading - course(s - step).heading)
+    const after = rate(course(s + step).heading - heading)
+    peakChange = Math.max(peakChange, Math.abs(after - before))
+  }
+  assert(peakChange < 1, 'Harbour Drive yaw rate jumped by ' + peakChange + ' deg/s in one frame')
+}
+
 const results = []
 for (const { id, file } of tracks) {
   const csv = file ? await readFile(new URL('../../output/stock-car/' + file, import.meta.url), 'utf8') : ''
   if (file) assert.equal(createHash('sha256').update(csv).digest('hex'), digests[id])
   sim.setRoute(id, csv)
+  if (id === 'quays') checkHarbourTurns()
   assert.equal(sim.trackId, id)
   assert.equal(sim.isRoadCourse, id !== 'oval')
   const spawn = course(100)

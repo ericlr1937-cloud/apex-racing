@@ -3,6 +3,7 @@ import * as T from 'three'
 // Outside view of the 458. The adapted steering column is at (-.346,.799,-.346).
 export function spiderDriver() {
   const driver=new T.Group()
+  driver.name='458 driver'
   driver.position.set(-.346,0,0)
   const shell=new T.MeshPhysicalMaterial({color:0xe7e6e0,roughness:.24,clearcoat:.89})
   const visor=new T.MeshPhysicalMaterial({color:0x182431,metalness:.78,roughness:.13,clearcoat:.98})

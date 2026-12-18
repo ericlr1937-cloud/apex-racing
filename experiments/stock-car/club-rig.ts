@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bmwRubber, unwrapTyre } from './bmw-tyre'
 
 // The M4 has separate tyre, disc, caliper and rim meshes. Bake the nested
 // transforms into chassis metres so deformation and steering agree.
@@ -7,6 +8,7 @@ export function rigBMW(root: T.Group) {
   frame.setPosition(0, -0.013, -0.1605)
   const chassis = new T.Group()
   chassis.name = 'Chassis'
+  const rubber = bmwRubber()
   const wheels: T.Group[] = []
   for (const suffix of ['FL', 'FR', 'RL', 'RR']) {
     const front = suffix[0] === 'F',
@@ -30,7 +32,20 @@ export function rigBMW(root: T.Group) {
     const name = mesh.name
     const geo = mesh.geometry as T.BufferGeometry
     const g = new T.BufferGeometry()
-    g.setIndex(geo.index)
+    const transform = new T.Matrix4().multiplyMatrices(frame, mesh.matrixWorld)
+    // Three normally switches the front face for mirrored nodes. Baking the
+    // M4's right-hand wheels loses that switch. Restore winding locally,
+    // leaving any index buffer shared with the left wheels untouched.
+    if (transform.determinant() < 0) {
+      const count = geo.index?.count ?? geo.attributes.position.count
+      const ix = Array.from({ length: count }, (_, i) => geo.index?.getX(i) ?? i)
+      for (let i = 0; i < count; i += 3) {
+        const first = ix[i]
+        ix[i] = ix[i + 2]
+        ix[i + 2] = first
+      }
+      g.setIndex(ix)
+    } else g.setIndex(geo.index)
     for (const [key, attr] of Object.entries(geo.attributes)) {
       // Quantized positions & normals must expand before the world transform.
       if (key === 'position' || key === 'normal') {
@@ -39,19 +54,14 @@ export function rigBMW(root: T.Group) {
         g.setAttribute(key, a)
       } else if (key !== 'tangent') g.setAttribute(key, attr)
     }
-    g.applyMatrix4(new T.Matrix4().multiplyMatrices(frame, mesh.matrixWorld))
+    g.applyMatrix4(transform)
     if (!g.attributes.normal) g.computeVertexNormals()
     let mat = (mesh.material as T.MeshStandardMaterial).clone()
     const m = mat.name
     if (m === 'M4xNME_Paint') {
       mat = new T.MeshPhysicalMaterial({ name: 'paint', side: mat.side })
     } else if (name.startsWith('Object_4') && name.includes('Scene')) {
-      mat = new T.MeshPhysicalMaterial({
-        name: 'Rubber',
-        color: 0x151517,
-        roughness: 0.9,
-        specularIntensity: 0.16,
-      })
+      mat = rubber
     } else if (/(windshield|window|backlight|sideglass|doorglass).*GlassClear/i.test(name)) {
       mat = new T.MeshPhysicalMaterial({ name: 'glass', transparent: true, side: T.FrontSide })
     } else if (m.startsWith('M4xNME_GlassClear')) {
@@ -82,7 +92,12 @@ export function rigBMW(root: T.Group) {
       g.computeBoundingBox()
       const p = g.boundingBox!.getCenter(new T.Vector3())
       const w = wheels[(p.x > 0 ? 1 : 0) + (p.z > 0 ? 2 : 0)]
-      g.translate(-w.parent!.position.x, -w.parent!.position.y, -w.parent!.position.z)
+      const axle = w.parent!.position
+      // Align the two circular shells to the spin axis. The source rim,
+      // tread and rotor have slightly different vertical offsets.
+      const centre = mat === rubber || m === 'M4xNME_Black' || m.startsWith('amdb11_brake') ? p : axle
+      g.translate(-axle.x, -centre.y, -centre.z)
+      if (mat === rubber) unwrapTyre(g, Math.sign(axle.x))
       ;(/caliper/i.test(name) ? w.parent! : w).add(out)
     } else chassis.add(out)
   }

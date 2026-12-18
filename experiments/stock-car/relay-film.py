@@ -1,4 +1,4 @@
-"""APEX / 入巷. Assemble the original two takes, or the four-take cut with --passage."""
+"""APEX / 入巷. Alternate four-take cuts: --passage (回环) and --sunset (穿光)."""
 import argparse
 import json
 import runpy
@@ -24,7 +24,27 @@ CREDIT = (
 )
 
 
-def mix(passage=False) -> bytes:
+def solar_cut(s, t, stereo, cut=15):
+    """One rising pressure wave, a two-frame intake, then the track opens up."""
+    t = t - (cut - 15)
+    # Follow the camera off the gravel, leaving the low note suspended under
+    # the cut. The two stereo channels share the same filter and gain curves.
+    low = np.column_stack([s.colour(x, 30, 320) for x in stereo.T])
+    close = s.contour(t, [(14.43,0),(14.67,.35),(14.81,.91),(14.9,1),(15,1),(15.022,0)])
+    stereo += (low - stereo)*close[:,None]
+    stereo *= s.contour(t,[(14.58,1),(14.76,.79),(14.91,.077),(14.987,.067),(15.018,1)])[:,None]
+    # The exhaust transient and pedal strike line up with the first frame
+    # after the cut. Short reflections from the left stand and pit wall.
+    q = s.clock(.47)
+    drop = np.sin(s.TAU*(56*q + 119*.051*(1-np.exp(-q/.051))))
+    gear = s.air(q,490,4800)*np.exp(-95*q) + .79*s.air(q,94,790)*np.exp(-41*q)
+    bolt = (.19*gear+.247*np.tanh(drop*1.33)*np.exp(-8.8*q))*s.envelope(q,.001,.04)
+    s.add(cut,bolt)
+    s.add(cut+.036,bolt*.18,-.82)
+    s.add(cut+.059,bolt*.13,.74)
+
+
+def mix(passage=False, sunset=False) -> bytes:
     s = SimpleNamespace(**runpy.run_path(str(ROOT/'film-score.py')))
     t = s.clock(20 if passage else 12)
     n = len(t)
@@ -136,6 +156,17 @@ def mix(passage=False) -> bytes:
               (16.92,.64),(17.09,.92),(17.72,.57),(17.88,.72),(18.67,.45),(19.39,.25),(20,.016)],
              [(15,0),(16.27,.16),(17.75,-.12),(18.77,0),(19.96,.13)])
         ]:
+            if sunset:
+                if road:
+                    level = [(a,g) for a,g in level if a<14]+[(14.31,.83),(14.66,.48),(14.94,0)]
+                else:
+                    curve = [(14.47,10830),(14.93,11830),(15.018,9380),(15.62,11250),
+                             (15.82,11760),(15.91,9020),(16.64,11720),(16.72,9410),
+                             (17.51,11690),(17.61,9800),(18.82,11400),(19.03,9990),(20,11130)]
+                    level = [(14.61,0),(14.91,.065),(15,.26),(15.047,.95),(15.78,1.11),
+                             (15.9,.57),(16.07,1.02),(16.55,1.13),(16.72,.58),(16.87,.99),
+                             (17.49,.9),(17.61,.52),(17.79,.85),(18.62,.38),(19.28,.22),(20,.016)]
+                    pan = [(15,0),(15.64,-.04),(16.56,.27),(17.64,-.1),(18.73,0),(20,0)]
             rpm=s.contour(t,curve)*(1+.003*s.air(t,5,44))
             pulse, phase=s.pulse_train(rpm,8 if road else 6,not road)
             angle=s.TAU*phase
@@ -146,7 +177,12 @@ def mix(passage=False) -> bytes:
             for side in (-1,1):
                 s.add(.062+side*.021,s.colour(signal,140,2300)*.126,side*.88,.28)
         s.sweep(9.64,.96,.059,True)
-        s.sweep(14.62,.45,.061,True)
+        if sunset:
+            s.sweep(14.07,.81,.109,True,1.3)
+            s.sweep(15.01,.91,.085,False,1.36)
+            s.sweep(16.36,.71,.051,False)
+        else:
+            s.sweep(14.62,.45,.061,True)
         s.sweep(17.49,1.1,.056,False)
     stereo = s.mix[:n]
     for ch in (0,1):
@@ -154,6 +190,8 @@ def mix(passage=False) -> bytes:
         impulse = s.air(q,190,4850)*np.exp(-4.9*q)*s.envelope(q,.023,.24)
         stereo[:,ch] += .46*s.conv(s.send[:n],impulse/np.linalg.norm(impulse))[:n]
         stereo[:,ch] = s.colour(stereo[:,ch],32,16900)
+    if sunset:
+        solar_cut(s,t,stereo)
     master = np.tanh(1.69*stereo*s.envelope(t,.033,.46)[:,None])
     master *= .79/np.max(np.abs(master))
     assert np.isfinite(master).all()
@@ -161,14 +199,22 @@ def mix(passage=False) -> bytes:
     return master.astype('<f4').tobytes()
 
 
-def finish(rushes: Path, output: Path, passage: bool=False) -> None:
-    args = ['ffmpeg','-v','error','-y']
+def finish(rushes: Path, output: Path, passage: bool=False, sunset: bool=False) -> None:
+    passage = passage or sunset
     takes = [('pit',90),('arcade',162),('ridge',108),('flyby',120)] if passage else [('straight',90),('lane',198)]
-    total=sum(frames for _,frames in takes)
     title='APEX / 回环 / Full Circle' if passage else 'APEX / 入巷 / Into the Lane'
+    if sunset:
+        takes = takes[:2]+[('summit',108),('slipstream',120)]
+        title = 'APEX / 穿光 / Through the Sun'
     credit=CREDIT
     if passage:
-        credit=credit.replace('Into the Lane','Full Circle')+' Leszkikrov 4X4 by clarabox and CryHam (CC0), adapted by APEX.'
+        credit=credit.replace('Into the Lane',title.split(' / ')[-1])+' Leszkikrov 4X4 by clarabox and CryHam (CC0), adapted by APEX.'
+    encode(rushes,output,takes,title,credit,lambda: mix(passage,sunset))
+
+
+def encode(rushes, output, takes, title, credit, soundtrack, fade=0):
+    args = ['ffmpeg','-v','error','-y']
+    total=sum(frames for _,frames in takes)
     for name, frames in takes:
         source = rushes/(name+'.mp4')
         if source.resolve()==output.resolve():
@@ -179,8 +225,9 @@ def finish(rushes: Path, output: Path, passage: bool=False) -> None:
     # The change of set happens in-camera. No crossfade or blended spokes.
     count=len(takes)
     clips=''.join(f'[{i}:v]' for i in range(count))
+    tail=f',fade=t=out:start_frame={total-fade-1}:nb_frames={fade}' if fade else ''
     args += ['-f','f32le','-ar','48000','-ac','2','-i','pipe:0',
-             '-filter_complex',clips+f'concat=n={count}:v=1:a=0,settb=1/24,setpts=N[out]',
+             '-filter_complex',clips+f'concat=n={count}:v=1:a=0,settb=1/24,setpts=N{tail}[out]',
              '-map','[out]','-map',f'{count}:a','-map_metadata','-1','-metadata','title='+title,
              '-metadata','comment='+credit,'-r','24','-c:v','libx264','-crf','15','-threads','6',
              '-preset','fast','-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709',
@@ -188,7 +235,7 @@ def finish(rushes: Path, output: Path, passage: bool=False) -> None:
              '-bsf:v','h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0',
              '-c:a','aac','-b:a','256k',
              '-movflags','+faststart',str(output)]
-    sp.run(args, input=mix(passage), check=True)
+    sp.run(args, input=soundtrack(), check=True)
     info = json.loads(sp.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(output)]))
     video, audio = info['streams']
     assert (int(video['nb_frames']), video['avg_frame_rate'], video['width'], video['height']) == (total,'24/1',1920,1080)
@@ -203,5 +250,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('rushes',type=Path)
     parser.add_argument('output',type=Path)
-    parser.add_argument('--passage',action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--passage',action='store_true')
+    mode.add_argument('--sunset',action='store_true')
     finish(**vars(parser.parse_args()))

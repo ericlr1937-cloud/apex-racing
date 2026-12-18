@@ -61,7 +61,7 @@ export function crowdMaterial() {
 export function crowdSection(seed: number) {
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const positions: number[] = [], colors: number[] = [], gestures: number[] = [], indices: number[] = []
-  function seat(fan: Fan, x: number, y: number, z: number) {
+  function seat(fan: Fan, x: number, y: number, z: number, withSeat = true) {
     const { standing, shirt, skin, hair, cap, cheer } = fan
     const height = fan.height ?? 0.91 + rand() * 0.17, width = 0.85 + rand() * 0.27
     const yaw = (rand() - 0.49) * 0.66
@@ -140,9 +140,11 @@ export function crowdSection(seed: number) {
     }
 
     // A padded seat rests on the concrete tread, beneath the seated pelvis.
-    ring(4, -0.015, 0, 0, 0.21, 0.26, '#192339', 0.41)
-    ring(4, 0, 0.417, 0, 0.26, 0.29, '#824042', 0.76)
-    close(4)
+    if (withSeat) {
+      ring(4, -0.015, 0, 0, 0.21, 0.26, '#192339', 0.41)
+      ring(4, 0, 0.417, 0, 0.26, 0.29, '#824042', 0.76)
+      close(4)
+    }
     const stance = rand() * 0.038
     for (const side of [-1, 1]) {
       const knee = standing ? 0.256 : 0.35 + rand() * 0.045

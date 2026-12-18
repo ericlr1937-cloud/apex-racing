@@ -7,6 +7,11 @@ __pycache__/
 *.p12
 *.pem
 *.key
+# 本机制作交接、审片资料与临时文件
+/AGENTS.md
+/交接/
+/tmp/
+/output/stock-car/assets/grandstand.mp3
 /output/stock-car/*
 !/output/stock-car/assets/
 !/output/stock-car/XZ-27.glb
@@ -18,4 +23,8 @@ __pycache__/
 !/output/stock-car/APEX-Three-Lines.jpg
 !/output/stock-car/APEX-Into-the-Lane*.jpg
 !/output/stock-car/APEX-Full-Circle.jpg
+!/output/stock-car/APEX-Through-the-Sun.jpg
+!/output/stock-car/APEX-Grand-Tour.jpg
+!/output/stock-car/APEX-Crosswind.jpg
+!/output/stock-car/APEX-Chasing-Light.jpg
 !/output/stock-car/APEX-Shanghai-Grandstand-compare.jpg

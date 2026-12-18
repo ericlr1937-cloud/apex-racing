@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { track, stamp } from './track'
-import { car as chassis, selectShanghai } from './race'
+import { car as chassis, setRoute } from './race'
 import { setRoadPose } from './pose'
 import { preparePortrait } from './mclaren'
 import { updateShanghai } from './shanghai'
@@ -11,6 +11,7 @@ import { rig } from './crosscut-rig'
 import type { SetMaps } from './crosscut-set'
 import { alley, type Masonry } from './relay-alley'
 import { mountain } from './crosscut-mountain'
+import { crossSun, evening } from './sunset'
 
 // Frames 89 and 90 straddle a physical
 // steel upright. Its position is measured from the lens at the common instant.
@@ -25,11 +26,11 @@ const hub = (gp:boolean) => gp ? [.94,.3605,-1.560419] : [.875,roadRadius,-1.250
 
 // Integrate a smooth speed ramp, so stepping into a shot and scrubbing back
 // reach the same spot. Both wheels cover exactly 20 rad/s at the handover.
-function ramp(t:number,a:number,b:number) {
+export function ramp(t:number,a:number,b:number) {
   const u=T.MathUtils.clamp((t-a)/(b-a),0,1)
   return (b-a)*u*u*u*(1-u*.5)+Math.max(0,t-b)
 }
-function distance(t:number,set:Take) {
+export function distance(t:number,set:Take) {
   if(set==='flyby') return 33+spin*gpRadius*(t-rearCut)+(69-spin*gpRadius)*ramp(t,15.14,16.78)
   if(set==='ridge') return 18+18.2*(t-roofCut)+3.3*ramp(t,10.63,11.86)+(spin*trailRadius-21.5)*ramp(t,13.3,14.94)
   if(set==='straight'||set==='pit') return 52*t + 8*ramp(t,0,1.76) + (spin*gpRadius-60)*ramp(t,1.76,3.58)
@@ -39,7 +40,7 @@ function distance(t:number,set:Take) {
 
 // Time, camera xyz, target xyz and vertical FOV in car coordinates. Shape
 // preserving tangents avoid overshooting the curb on either side of the pass.
-function dolly(set:Take,car:T.Group){
+export function dolly(set:Take,car:T.Group,solar?:T.Vector3){
   const gp=set==='straight'||set==='pit'
   const macro=set==='pit'||set==='arcade'
   const [x,y,z]=hub(gp)
@@ -48,7 +49,29 @@ function dolly(set:Take,car:T.Group){
   const rear=set==='ridge'
     ? [rearCut,1.746,trailRadius,1.36254, 1.003,trailRadius,1.36254,32]
     : [rearCut,1.61,.36,2.008, .977,.36,2.008,32]
-  const marks=set==='flyby'?[
+  const marks=solar && set==='flyby'?[
+    [15, .12,1.98,5.02, 0,.98,-.72,33.6],
+    [15.51, .49,1.41,6.88, .1,1.22,-1.1,33.6],
+    [15.83,1.26,1.02,8.03, .14,.84,-.36,34.9],
+    [16.33,3.56,.65,5.79, .58,.51,1.16,34],
+    [16.76,3.65,.53,3.79, .68,.47,1.54,33.6],
+    [17.16,2.64,.78,6.24, .41,.49,.78,35.5],
+    [17.62,.37,1.86,8.64, .06,.7,-.46,37.4],
+    [18.02,0,5.31,8.63, 0,.41,.65,38.6],
+    [18.76,0,13.83,.16, 0,.48,0,38.7],
+    [19.21,0,15.26,.09, 0,.46,.085,37.4],
+    [20.2,0,23.4,28.6, 0,.6,5.29,36]
+  ]:solar && set==='ridge'?[
+    overhead,
+    [11.03,0,13.64,2.64, 0,1.08,-.32,37.4],
+    [11.74,.096,13.18,8.51, .01,.74,-.31,37.4],
+    [12.62,.94,4.47,10.21, .02,1.15,-1.31,36.8],
+    [13.29,2.71,1.37,6.02, .31,.93,.12,34.3],
+    [13.63,2.52,1.15,5.96, .23,1.03,.19,35.9],
+    [14.09,1.12,1.71,7.91, .12,1.59,-.88,37.5],
+    [14.54,.22,3.68,6.12, .03,3.73,-2.91,33.6],
+    [15,0,11.4,1.86, 0,11.47,-4.31,33.6]
+  ]:set==='flyby'?[
     rear,
     [15.45,2.13,.459,2.53, .84,.388,1.98,32.6],
     [16.12,3.82,.72,5.38, .47,.535,1.28,33.5],
@@ -107,8 +130,10 @@ function dolly(set:Take,car:T.Group){
     const j=marks.findIndex(m=>m[0]>t),i=j-1
     const a=marks[i],b=marks[j],dt=b[0]-a[0],u=(t-a[0])/dt,v=1-u
     const k=(n:number)=>a[n]+(b[n]-a[n])*u*u*(1+2*v)+dt*u*v*(v*tangent[i][n]-u*tangent[j][n])
-    const bump=set==='ridge' ? (wheel.position.y-trailRadius)*T.MathUtils.smoothstep(t,13.73,14.85) : 0
-    const local=(n:number)=>new T.Vector3(k(n),k(n+1)+bump,k(n+2)).applyQuaternion(car.quaternion).add(car.position)
+    const bump=!solar && set==='ridge' ? (wheel.position.y-trailRadius)*T.MathUtils.smoothstep(t,13.73,14.85) : 0
+    const rotation=solar && set==='ridge' ? new T.Quaternion().setFromEuler(
+      new T.Euler(car.rotation.x*(1-T.MathUtils.smoothstep(t,12.63,13.6)),car.rotation.y,0,'YXZ')) : car.quaternion
+    const local=(n:number)=>new T.Vector3(k(n),k(n+1)+bump,k(n+2)).applyQuaternion(rotation).add(car.position)
     camera.position.copy(local(1))
     const target=local(4)
     // Blend the up vector into the car's forward axis before passing directly
@@ -120,17 +145,20 @@ function dolly(set:Take,car:T.Group){
     if(townLift)camera.rotateZ((.16+.42*(t-roofCut))*townLift)
     if(rise)camera.rotateZ(-.48*rise)
     camera.fov=k(7)
+    const focus=target.distanceTo(camera.position)
+    const focalDistance=solar?crossSun(camera,solar,t,focus):focus
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    return target.distanceTo(camera.position)
+    return focalDistance
   }
 }
 
 // Offset the physical aperture and the projection in opposite directions.
 // The focal plane stays fixed on the spindle, then moves onto the nearest
 // end of the body. The shutter already integrates these rays in linear light.
-function aperture(camera:T.PerspectiveCamera,focus:number,step:number,count:number){
-  const radius=Math.min(.026,focus*.008)*Math.sqrt((step+.5)/count)
+export function aperture(camera:T.PerspectiveCamera,focus:number,step:number,count:number,
+  pupilRadius=Math.min(.026,focus*.008)){
+  const radius=pupilRadius*Math.sqrt((step+.5)/count)
   const dx=radius*Math.cos(2.39996*step),dy=radius*Math.sin(2.39996*step)
   camera.translateX(dx)
   camera.translateY(dy)
@@ -141,7 +169,7 @@ function aperture(camera:T.PerspectiveCamera,focus:number,step:number,count:numb
   camera.updateMatrixWorld()
 }
 
-function stanchion(car:T.Group,gp:boolean,macro:boolean){
+export function stanchion(car:T.Group,gp:boolean,macro:boolean){
   const post=new T.Group()
   const bar=(z:number,w:number,depth:number,tint:number)=>{
     const metal=new T.MeshBasicMaterial({color:tint})
@@ -166,9 +194,12 @@ function stanchion(car:T.Group,gp:boolean,macro:boolean){
 
 // The rally insert fills the frame. Keep each lip, stud and recess in the
 // rotating hub's local coordinates. The caliper stays on the upright.
-function rallyInsert(car:T.Group){
-  const hub=car.getObjectByName('Wheel_RR')!
-  const spindle=car.getObjectByName('Steer_RR')!
+export function rallyInsert(car:T.Group){
+  for(const end of ['RR','FR'])rallyWheel(car,end)
+}
+function rallyWheel(car:T.Group,end:string){
+  const hub=car.getObjectByName('Wheel_'+end)!
+  const spindle=car.getObjectByName('Steer_'+end)!
   const metal=(color:number,roughness:number,metalness=.76)=>new T.MeshStandardMaterial({
     color,roughness,metalness,envMapIntensity:1.7
   })
@@ -236,19 +267,24 @@ function rallyInsert(car:T.Group){
   spindle.add(caliper)
 }
 
-async function circuit(scene:T.Scene,car:T.Group,maps:SetMaps){
+export async function buildRoad(scene:T.Scene,maps:SetMaps,mode:'classic'|'track'|'harbour'){
   const loader=new T.TextureLoader()
-  const [csv,arm,photos,park]=await Promise.all([
-    fetch('/assets/Shanghai.csv').then(r=>r.text()),
+  const photo=(name:string)=>new T.ImageLoader().loadAsync('/assets/'+name)
+  const [csv,arm,photos,park,facade,zinc]=await Promise.all([
+    fetch('/assets/'+(mode==='harbour'?'routes/Quays.csv':'Shanghai.csv')).then(r=>r.text()),
     loader.loadAsync('/assets/asphalt_track_arm_1k.jpg'),
     surfaces(async k=>({grass:maps.grass,concrete:maps.wall,paving:maps.grit})[k as 'grass'|'concrete'|'paving'].image),
-    new T.ImageLoader().loadAsync('/assets/Shanghai-park.webp')
+    photo('Shanghai-park.webp'),
+    mode==='track'?photo('facade-021a.jpg'):undefined,
+    mode==='track'?photo('zinc-gantry.jpg'):undefined
   ])
-  selectShanghai(csv)
+  setRoute(mode==='harbour'?'quays':'shanghai',csv)
   quality.level='cinema'
   fenceShade.value=0
-  const show=track(scene,maps.pavement,maps.normal,arm,photos,undefined,maps.leaf.image,undefined,{gardens:park})
-  const spinWheels=preparePortrait(car,[])
+  return track(scene,maps.pavement,maps.normal,arm,photos,undefined,maps.leaf.image,undefined,{gardens:park,facade,zinc})
+}
+
+export function chassisShadow(car:T.Group){
   const shadow=new T.Mesh(new T.PlaneGeometry(3.35,7),new T.MeshBasicMaterial({
     transparent:true,depthWrite:false,map:stamp(192,384,g=>{
       g.scale(1,2)
@@ -263,6 +299,13 @@ async function circuit(scene:T.Scene,car:T.Group,maps:SetMaps){
   shadow.rotation.x=-Math.PI/2
   shadow.position.y=.012
   car.add(shadow)
+  return shadow
+}
+
+async function circuit(scene:T.Scene,car:T.Group,maps:SetMaps){
+  const show=await buildRoad(scene,maps,'classic')
+  const spinWheels=preparePortrait(car,[])
+  chassisShadow(car)
   scene.add(car)
   const state=chassis(0,-1.93,0)
   const drive=(s:number)=>{
@@ -278,19 +321,23 @@ async function circuit(scene:T.Scene,car:T.Group,maps:SetMaps){
 
 export async function relayTake(set:Take,scene:T.Scene & {
   environmentIntensity:number, environmentRotation:T.Euler,backgroundRotation:T.Euler
-},renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,car:T.Group,maps:SetMaps,masonry:Masonry[],sun:T.DirectionalLight){
+},renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,car:T.Group,maps:SetMaps,masonry:Masonry[],sun:T.DirectionalLight,sky?:T.Texture){
   const gp=set==='straight'||set==='pit'||set==='flyby'
   const trail=set==='ridge'
   scene.environmentIntensity=gp?.46:trail?.268:.19
   scene.backgroundIntensity=gp?.25:trail?.218:.19
   scene.backgroundRotation.set(trail?.092:-.018,gp?2.25:trail?2.41:2.207,0)
+  if(sky && trail)scene.backgroundRotation.set(.12,2.435,0)
+  const solar=sky?evening(scene,sky,scene.backgroundRotation):undefined
   scene.environmentRotation.copy(scene.backgroundRotation)
   scene.fog=new T.FogExp2(gp?0xedbf95:trail?0xe3b992:0xffc385,gp?.0021:trail?.00372:.0098)
-  const direction=new T.Vector3(gp?-.051:trail?-.21:-.013,gp?.112:trail?.255:.135,-1).normalize()
+  const direction=solar ?? new T.Vector3(gp?-.051:trail?-.21:-.013,gp?.112:trail?.255:.135,-1).normalize()
   sun.intensity=gp?4.4:4.27
-  const position=dolly(set,car)
-  const travel=(t:number)=>distance(t,set)
-  const dust=trail?mountain(scene,maps):undefined
+  const position=dolly(set,car,solar)
+  const travel=(t:number)=>!solar ? distance(t,set) : trail
+    ? 18+18.2*(t-roofCut)+3.3*ramp(t,10.63,11.86)-4.3*ramp(t,14.29,14.88)
+    : 123+53*(t-rearCut)+14*ramp(t,15.03,16.27)
+  const dust=trail?mountain(scene,maps,!!solar):undefined
   const town=async()=>{
     Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:.31,far:175})
     sun.shadow.camera.updateProjectionMatrix()

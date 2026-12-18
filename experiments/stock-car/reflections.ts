@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { quality } from './quality'
-import { hasGarage, isClassic } from './race'
+import { hasGarage, isClassic, modelId } from './race'
 import { wet } from './weather'
 
 // One forward view shared by the clear coat and the wet road, never a six-face capture.
@@ -23,14 +23,14 @@ export function reflectedLight(
       'return envMapColor.rgb * envMapIntensity;',
       `
     vec3 ambient=envMapColor.rgb*envMapIntensity;
-    if(hasLocal && ${road ? 'rainLevel>.5' : 'roughness<.32'}){
+    if(hasLocal && ${road ? 'rainLevel>.05' : 'roughness<.32'}){
       vec3 ray=localBasis*reflectVec;
       if(ray.z<-.1){
         vec2 screen=ray.xy/(-ray.z*vec2(2.6,1.3));
         vec2 edge=1.-smoothstep(vec2(.76),vec2(.99),abs(screen));
         vec3 local=texture2D(localView,.5+.5*screen).rgb;
         float blend=edge.x*edge.y*smoothstep(-.05,.015,reflectVec.y);
-        return mix(ambient,local*1.12,blend*${road ? '.78' : '.86'});
+        return mix(ambient,local*1.12,blend*${road ? '.78*smoothstep(.05,.86,rainLevel)' : '.86'});
       }
     }
     return ambient;`
@@ -54,7 +54,8 @@ export function reflectionPass(renderer: T.WebGLRenderer, world: T.Scene, sun: T
     lastSky = null
   }
   function draw(root: T.Object3D, seconds: number, updateRoad: (c: T.PerspectiveCamera) => void) {
-    if (!hasGarage || quality.level === 'standard' || (!isClassic && !wet.value)) {
+    const painted = isClassic || modelId === 'm4' || modelId === '458'
+    if (!hasGarage || quality.level === 'standard' || (!painted && !wet.value)) {
       if (last >= 0) {
         target.dispose()
         reset()
@@ -78,7 +79,9 @@ export function reflectionPass(renderer: T.WebGLRenderer, world: T.Scene, sun: T
     const pixels = quality.level === 'cinema' ? 320 : 192
     target.setSize(pixels * 2, pixels)
     lens.position
-      .set(0, wetRoad ? -0.97 : 1, -0.64)
+      // The road samples a direction, not a projected planar mirror. Keep
+      // the shared lens above grade so nearby traffic is visible in the coat.
+      .set(0, 1, -0.64)
       .applyQuaternion(root.quaternion)
       .add(root.position)
     lens.quaternion.copy(root.quaternion).multiply(pitch)

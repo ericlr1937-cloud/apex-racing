@@ -2,9 +2,33 @@
 
 浏览器里的 3D 车库、驾驶和赛车影片工具。当前为课堂演示版，收录 16 辆车及 16 条路线，支持中英文。可试驾 1975 年 911 Turbo，观看上海站的多车发车与赛事回放，或拍摄跨场景短片。
 
+[在本机启动](#在本机启动) · [一起开发](CONTRIBUTING.md) · [报告问题](https://github.com/ericlr1937-cloud/apex-racing/issues) · [代码与素材许可](#协作与许可)
+
 ![海湾大道 · 红色 911 与滨水观景轮](output/stock-car/APEX-Harbour-Drive.jpg)
 
 [看驾驶舱](output/stock-car/APEX-Harbour-Cockpit.jpg) · [浏览一圈](output/stock-car/APEX-Harbour-Lap.jpg) · [911 近景对照](output/stock-car/APEX-911-Finish-compare.jpg) · [三地分镜](output/stock-car/APEX-Three-Lines.jpg) · [上海站发车灯对照](output/stock-car/APEX-Shanghai-Grandstand-compare.jpg)
+
+## 短片《骤雨》与海湾试驾
+
+红色 911 的车灯切到黄色 458，镜头从海上转到观众身旁。蓝色 M4 在海湾完成超越，驶入巴黎风格的雨街。全片 89 秒，36 镜。[看分镜](output/stock-car/APEX-Crosswind.jpg) · [拍摄和混音](experiments/stock-car/README.md) · [素材声明](output/stock-car/模型与环境素材声明.md)
+
+启动本地预览后，可从[海湾晴天](http://127.0.0.1:18727/APEX.html?track=quays&car=458&paint=%23ffbb09&drive=1&view=chase&lang=zh&weather=dynamic)或[雨中的 M4](http://127.0.0.1:18727/APEX.html?track=quays&car=m4&paint=%234585ad&drive=1&view=chase&lang=zh&weather=dynamic&weatherTime=23)开始。在海湾大道按 B，阵雨之后可选动态天气。天气每分钟循环一次，改变能见度、照明、水面、路面积水和飞溅，轮胎抓地力沿用原设定。
+
+## 短片《远行》
+
+从上海站的 20 辆赛车出发，红色 911 穿过海湾和巴黎风格的石板街。镜头在山道上跟着四驱车，从车后斜向升高，再穿过夕阳回到一号弯。全片 89 秒，35 个镜头，可选弦乐或电子配乐。[查看全片分镜](output/stock-car/APEX-Grand-Tour.jpg) · [本机拍摄与混音](experiments/stock-car/README.md) · [素材声明](output/stock-car/模型与环境素材声明.md)
+
+## 短片《逐光》
+
+20 辆方程式赛车在上海主直道发车。镜头贴近迈凯伦的前轮，切到老街的红色 911，再沿柱廊驶向海湾。从越野车冲上山脊，到迎着夕阳回到一号弯，最后跟着并排冲刺的两辆赛车升上看台。全片 72 秒，30 个镜头。[本机拍摄与混音步骤](experiments/stock-car/README.md) · [素材和录音来源](output/stock-car/模型与环境素材声明.md)
+
+![《逐光》发车、老街、海湾、山脊和傍晚的赛车群](output/stock-car/APEX-Chasing-Light.jpg)
+
+## 短片《穿光》
+
+镜头掠过山路上的越野车，迎着夕阳飞去。第 15 秒，阳光铺满画面。镜头从同一轮太阳拉开，上海主直道的看台和迈凯伦逐渐显现。[查看拍摄步骤和参考影片](experiments/stock-car/README.md)
+
+![《穿光》从山路的夕阳进入上海主直道](output/stock-car/APEX-Through-the-Sun.jpg)
 
 ## 短片《回环》
 
@@ -45,7 +69,7 @@ npm run test:city
 
 ## 协作与许可
 
-欢迎通过 [Issues](https://github.com/ericlr1937-cloud/apex-racing/issues) 反馈问题。项目采用邀请制协作。只有仓库所有者和受邀协作者能向本仓库推送分支或发起 Pull Request。协作者请从 `main` 新建分支，在提交前运行上面的检查，附上操作步骤和改动前后的画面。合入 `main` 需要仓库所有者审核。提交记录会公开，请先检查 [GitHub 隐私邮箱设置](https://github.com/settings/emails)和本机 Git 的提交邮箱。
+欢迎试驾、派生项目和通过 [Issues](https://github.com/ericlr1937-cloud/apex-racing/issues) 反馈问题。想一起开发，可以在 Issue 里说说打算改什么。目前本仓库的 Pull Request 采用邀请制，受邀后请按[协作指南](CONTRIBUTING.md)新建分支，由仓库所有者审核后合入 `main`。
 
 APEX 原创程序代码采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`）。分发经修改的程序时，请保留许可和版权声明，注明修改，并按 GPLv3 提供相应的源代码。贡献到本仓库的原创代码同样按此许可提交。程序按现状提供，不附带担保。
 

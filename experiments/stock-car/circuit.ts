@@ -1,4 +1,4 @@
-// TUMFTM rows give a closed, near-uniformly sampled centreline in metres.
+// Surveys and hand-placed control points both give a closed centreline in metres.
 // Fit a periodic cubic spline and resample by arc length, so the speedometer,
 // buildings, camera and wheel motion all use the same metre along the road.
 import { imsProfile } from './ims-profile'
@@ -34,15 +34,15 @@ export function circuit(csv: string, line: number, trackId = 'shanghai') {
   if (n < 4) throw Error('Incomplete track data')
   const nodes: Row[] = []
   const dist = [0]
-  for (let i = 0; i <= n * 8; i++) {
-    const k = Math.floor(i / 8)
+  function addNode(k: number, t: number) {
+    const i = nodes.length
     const smooth = (axis: keyof Row) =>
       spline(
         rows[(k + n - 1) % n][axis],
-        rows[k % n][axis],
+        rows[k][axis],
         rows[(k + 1) % n][axis],
         rows[(k + 2) % n][axis],
-        i / 8 - k
+        t
       )
     const x = smooth('x'),
       z = smooth('z')
@@ -56,6 +56,20 @@ export function circuit(csv: string, line: number, trackId = 'shanghai') {
     })
     if (i) dist.push(dist[i - 1] + Math.hypot(x - nodes[i - 1].x, z - nodes[i - 1].z))
   }
+  // A cubic B-spline's derivative blends three consecutive control edges.
+  // Bound the integration step by the longest of them. Eight subdivisions
+  // suffice for ~5 m survey spacing, but left 20 m chords on Harbour Drive.
+  const edges = rows.map(({ x, z }, k) => {
+    const next = rows[(k + 1) % n]
+    return Math.hypot(next.x - x, next.z - z)
+  })
+  for (let k = 0; k < n; k++) {
+    const span = Math.max(edges[(k + n - 1) % n], edges[k], edges[(k + 1) % n])
+    const divisions = Math.max(8, Math.ceil(span / 0.7))
+    if (nodes.length + divisions > 1_000_000) throw Error('Invalid lap distance')
+    for (let i = 0; i < divisions; i++) addNode(k, i / divisions)
+  }
+  addNode(0, 0)
   const plan = dist[dist.length - 1]
   if (!Number.isFinite(plan) || plan <= line || plan > 100000) throw Error('Invalid lap distance')
   const shanghai = trackId === 'shanghai'

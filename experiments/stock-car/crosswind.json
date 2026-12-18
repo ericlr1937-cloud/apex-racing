@@ -1,0 +1,5 @@
+{
+  "coast31":{"location":"coast","cuts":[492,540],"end":588},
+  "sprint31":{"location":"harbour","cuts":[588,633,681,714],"end":756},
+  "rain31":{"location":"paris","cuts":[0,67,108,164,218],"end":288}
+}

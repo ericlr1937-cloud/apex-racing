@@ -2,6 +2,7 @@ import * as T from 'three'
 import { course, width, lap, half, straight, finish, isRoadCourse, trackId } from './race'
 import { shanghai, type ParkImages } from './shanghai'
 import { quays } from './quays'
+import { harbourAsphalt } from './quays-paving'
 import { shanghaiKerb } from './shanghai-profile'
 import { apex } from './replay-path'
 import { buildVenue, venues, type Venue } from './venues'
@@ -54,13 +55,42 @@ export function clearTrackMaps() {
 }
 
 export function point(s: number, d: number, h = 0) {
-  const c = course(s)
+  return roadPoint(course(s), d, h)
+}
+function roadPoint(c: ReturnType<typeof course>, d: number, h: number) {
   const dx = d * Math.cos(c.bank) - h * Math.sin(c.bank)
   return new T.Vector3(
     c.x + dx * Math.cos(c.heading),
     c.height + d * Math.sin(c.bank) + h * Math.cos(c.bank),
     c.z - dx * Math.sin(c.heading)
   )
+}
+
+// Only the final-turn insert resolves the corners between surveyed chords.
+// Smooth in plan view, leaving elevation, camber and vehicle physics alone.
+function bendSurvey(s: number, centre: number) {
+  const c = course(s)
+  const blend = 1 - T.MathUtils.smoothstep(Math.abs(s - centre), 49, 65)
+  if (!blend) return c
+  let x = 0, z = 0, left = 0, right = 0, angle = 0, weight = 0
+  for (let j = Math.floor(s) - 8; j <= Math.floor(s) + 8; j++) {
+    const sample = course(j)
+    const w = Math.exp(-((j - s) ** 2) / 8)
+    const yaw = sample.heading - c.heading
+    x += w * (sample.x - c.x)
+    z += w * (sample.z - c.z)
+    angle += w * Math.atan2(Math.sin(yaw), Math.cos(yaw))
+    left += w * (sample.left - c.left)
+    right += w * (sample.right - c.right)
+    weight += w
+  }
+  const scale = blend / weight
+  c.x += scale * x
+  c.z += scale * z
+  c.heading += scale * angle
+  c.left += scale * left
+  c.right += scale * right
+  return c
 }
 export function stamp(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas')
@@ -96,6 +126,7 @@ function wear(paving?: HTMLCanvasElement) {
   // only modulates long-scale wear and paint coverage.
   const map = stamp(w / 2, h / 2, (g) => {
     g.scale(0.5, 0.5)
+    if (trackId === 'quays') return harbourAsphalt(g,w,h,paving)
     let seed = 507
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     const x = (d: number) => w * (0.5 + d / (2 * width))
@@ -161,16 +192,6 @@ function wear(paving?: HTMLCanvasElement) {
           g.lineWidth = 2.7 + rand() * 2.5
           g.stroke()
         }
-      }
-    }
-    // Pack boulevard markings into the existing wear channels. The six dashes
-    // here span one ~58 m tile, with the same weathering and normals as the road.
-    if (trackId === 'quays') {
-      for (const side of [-1, 1]) {
-        g.fillStyle = '#d0002cb8'
-        g.fillRect(w/2 + side*15.75 - 6.75, 0, 13.5, h)
-        g.fillStyle = '#df00dfba'
-        for (let i=0; i<6; i++) g.fillRect(w/2 + side*w/4 - 7.5, (i+.32)*h/6, 15, .35*h/6)
       }
     }
     // An open shoulder, two continuous safety lines, and short lane guides.
@@ -277,6 +298,11 @@ function buildTrack(
   })
   const surface = wear(photos.paving)
   const sic = trackId === 'shanghai'
+  road.customProgramCacheKey = () => harbour ? 'harbour-asphalt' : sic ? 'shanghai-groove' : 'circuit'
+  if (harbour) {
+    road.normalScale.set(1.73,1.73)
+    road.color.setRGB(2.83,3.84,4.35)
+  }
   // Paint, polished rubber and exposed stone share the same
   // normals, camera shadows and banked mesh; there are no floating decal edges.
   road.onBeforeCompile = (shader) => {
@@ -301,6 +327,24 @@ function buildTrack(
         float base = roadLayer.g + 0.65 * paint;
         float polish = smoothstep(0.0, 0.7, base);
         diffuseColor.rgb *= pow(base * 1.5, 1.65);
+        ${harbour ? `
+        // The lane paint and repairs share the same geometry as the road.
+        // Distinct frequencies keep the scan from reading as 2.5 m squares.
+        float metres = (vMapUv.x-3.)*2.5;
+        float chippings = texture2D(map,mat2(.8,-.6,.6,.8)*vMapUv*.49).g;
+        float rolled = smoothstep(.002,.031,chippings);
+        float breaks = texture2D(map,vMapUv*vec2(.14,.077)).g;
+        float exposed = smoothstep(.005,.024,breaks);
+        float joints = 1.-smoothstep(.36,.57,base);
+        float tyrePath = abs(abs(metres)-1.875);
+        tyrePath = min(tyrePath,abs(abs(metres)-5.625));
+        float rut = 1.-smoothstep(.09,.62,abs(tyrePath-.81)+.1*(exposed-.5));
+        float wearMask = (.75+.4*rolled)*(.79+.39*exposed);
+        paint *= .66+.38*rolled;
+        white = min(white,paint);
+        diffuseColor.rgb *= (1.-.09*rut) * wearMask;
+        polish = clamp(.61+.46*rolled+.24*exposed-.39*rut-.25*joints,0.,1.);
+        ` : ''}
         vec3 pigment = white * vec3(1., 0.96, 0.86) + (paint - white) * vec3(1., 0.54, 0.03);
         diffuseColor.rgb += (0.42 + 4.8 * diffuseColor.g) * pigment;
         float puddle = texture2D(map,vMapUv * vec2(.23,.16)).g;
@@ -312,6 +356,10 @@ function buildTrack(
         polish *= 1. - groove*.6;
         ` : ''}
         float moisture=rainLevel*(.6+.4*smoothstep(.012,.053,puddle));
+        ${harbour ? `
+        float basin = smoothstep(.01,.021,breaks+.004*rut+.004*joints-.004*rolled);
+        moisture=rainLevel*(.34+.66*basin);
+        ` : ''}
         diffuseColor.rgb *= 1.-.52*moisture;
       `
         )
@@ -320,6 +368,7 @@ function buildTrack(
           `
         #include <roughnessmap_fragment>
         roughnessFactor *= mix(0.81, 1.035, polish) - 0.12 * paint;
+        ${harbour ? 'roughnessFactor *= .86+.12*rolled-.086*rut+.085*exposed;' : ''}
         roughnessFactor = mix(roughnessFactor, .11+.09*polish,moisture);
       `
         )
@@ -333,6 +382,7 @@ function buildTrack(
           vec2 grain=(texture2D(normalMap,first*vNormalMapUv).rg*2.-1.)*first;
           vec2 grit=(texture2D(normalMap,second*vNormalMapUv*1.64+.37).rg*2.-1.)*second;
           vec2 slope=(grain*.52+grit*.48)*normalScale;
+          ${harbour ? 'slope *= 1.44-.44*rut-.36*paint-.30*joints;' : ''}
           normal=normalize(tbn*vec3(slope*(1.-moisture*.83),1.));
         `
         )
@@ -341,6 +391,10 @@ function buildTrack(
   // dynamic index buffer selects sectors in each view without splitting the
   // track into hundreds of meshes. All of these strips only receive shadows.
   const ribbons: T.BufferGeometry[] = []
+  const carriageway: T.BufferGeometry[] = []
+  const lanes = 6
+  const closeBend = sic && scene.userData.impulseBend === true
+  const bendCentre = lap + finish - 268
   const strip = (
     material: T.Material,
     a: number,
@@ -353,10 +407,24 @@ function buildTrack(
     len = lap,
     wall = 0
   ) => {
-    const steps = Math.ceil(len / 1.35)
+    const baseSteps = Math.ceil(len / 1.35)
+    const stations: number[] = []
+    if (closeBend) {
+      // Keep every original station outside the insert. All layers, including
+      // short braking decals, share the same sampling rule and UV distances.
+      for (let i = 0; i < baseSteps; i++) {
+        const n = Math.abs(start + (i + .5) * len / baseSteps - bendCentre) < 67 ? 8 : 1
+        for (let k = 0; k < n; k++) stations.push((i + k/n) / baseSteps)
+      }
+      stations.push(1)
+    }
+    const steps = closeBend ? stations.length - 1 : baseSteps
     // The road twists while the banking changes. Interpolating a single triangle
     // across all 18.8 m would put its centre several cm off the tyre contact plane.
-    const across = !isRoadCourse && a === -width && b === width ? 8 : 1
+    // Narrow longitudinal strips limit UV shear on the inside of a turn.
+    // The boulevard surface keeps a separate index from the two-vertex kerbs.
+    const across = !isRoadCourse && a === -width && b === width ? 8 :
+      closeBend && a === -width && b === width || harbour && material === road ? lanes : 1
     const stride = across + 1
     const groove = sic && material === road
     const border = sic && (material.name === 'Kerbing' || material.name === 'Verge')
@@ -366,11 +434,11 @@ function buildTrack(
       uv: number[] = [],
       idx: number[] = []
     for (let i = 0; i <= steps; i++) {
-      const t = i / steps,
+      const t = closeBend ? stations[i] : i / steps,
         s = start + t * len,
         v = repeats * t
       // On the road circuit offset both endpoints from the surveyed road edges.
-      const c = course(s)
+      const c = closeBend ? bendSurvey(s, bendCentre) : course(s)
       const station = (s - finish + lap) % lap
       const side = a < 0 ? -1 : 1
       const kerb = border ? shanghaiKerb(station, side) : undefined
@@ -395,7 +463,7 @@ function buildTrack(
         const lateral = from + u * (to - from)
         let lift = h + u * (h2 - h)
         if (kerb && lift === .045) lift = .005 + .04 * Math.min(1, kerb.width)
-        xyz.push(...point(s, lateral, lift).toArray())
+        xyz.push(...roadPoint(c, lateral, lift).toArray())
         if (groove) attributes.push(lateral - path)
         if (kerb) attributes.push(side > 0 ? u : 1-u, kerb.combo, kerb.blue, kerb.width)
         if (runoff) {
@@ -418,6 +486,7 @@ function buildTrack(
     geo.setIndex(idx)
     geo.computeVertexNormals()
     if (isRoadCourse && len === lap && start === 0 && across === 1) ribbons.push(geo)
+    if ((harbour || closeBend) && material === road) carriageway.push(geo)
     const mesh = new T.Mesh(geo, material)
     mesh.receiveShadow = material !== net
     scene.add(mesh)
@@ -465,6 +534,13 @@ function buildTrack(
         for (let x = 29; x < 1000; x += 62) g.fillRect(x, 152, 36, 190)
         g.fillRect(20, 420, 482, 15)
         g.fillRect(522, 76, 482, 15)
+        g.globalCompositeOperation = 'destination-out'
+        let seed = 547
+        const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
+        for (let i=0;i<14500;i++) {
+          g.fillStyle = i%5 ? '#0005' : '#000a'
+          g.fillRect(random()*1024,random()*512,1+random()*4,1+random()*7)
+        }
       }))
       for (let s = finish + 78; s < finish + lap - 210; s += 350)
         strip(crossing, -width, width, .006, .006, 1, 1, s - 23, 11)
@@ -500,6 +576,26 @@ function buildTrack(
     })
     green.color.multiplyScalar(5)
     const apron = new T.MeshStandardMaterial({ map: diffuse, color: 0xaeb5bb, roughness: 0.95 })
+    if (harbour) {
+      apron.color.setRGB(2.07,2.83,3.18)
+      apron.normalMap = normal
+      apron.normalScale.set(1.42,1.42)
+      apron.onBeforeCompile = shader => {
+        shader.uniforms.rainLevel = wet
+        shader.fragmentShader = 'uniform float rainLevel;\n' + shader.fragmentShader
+          .replace('#include <map_fragment>',`
+            #include <map_fragment>
+            float margin=abs(vMapUv.x-.5)*2.;
+            float stain=texture2D(map,vMapUv*vec2(1.4,.27)).r;
+            diffuseColor.rgb*=(.73+clamp(stain*14.,.0,.69))*(1.-.46*rainLevel);
+            diffuseColor.rgb*=1.-.52*smoothstep(.73,1.,margin);
+          `)
+          .replace('#include <roughnessmap_fragment>',`
+            #include <roughnessmap_fragment>
+            roughnessFactor=mix(roughnessFactor,.26+.15*margin,rainLevel);
+          `)
+      }
+    }
     if (sic) {
       curb.name = 'Kerbing'
       green.name = 'Verge'
@@ -614,7 +710,7 @@ function buildTrack(
         if (side > 0) strip(m, x, z, y, h, repeats)
         else strip(m, z, x, h, y, repeats)
       }
-      band(line, -0.17, 0, 0.004, 0.005)
+      if (!harbour) band(line, -0.17, 0, 0.004, 0.005)
       if (harbour) {
         band(apron, 0, 3.63, 0.003, 0, tiles(1815))
         band(steel, 3.63, 4.05, 0, 0.06)
@@ -628,6 +724,15 @@ function buildTrack(
         map: wallMap(side, photos.concrete, venue),
         side: T.DoubleSide,
       })
+      if (closeBend) {
+        // Both strips run bottom to top. The printed face looks onto the track.
+        const exterior = side > 0 ? '!gl_FrontFacing' : 'gl_FrontFacing'
+        concrete.customProgramCacheKey = () => 'apex-barrier-' + side
+        concrete.onBeforeCompile = shader => {
+          shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
+            '#include <map_fragment>\nif (' + exterior + ') diffuseColor.rgb = texture2D(map, vec2(.188 + .06 * fract(vMapUv.x * 16.), vMapUv.y)).rgb * .77;')
+        }
+      }
       strip(concrete, wall, wall, -0.025, harbour ? .89 : 1.1, tiles(91), 1, 0, lap, side)
       if (harbour) {
         band(steel, 4, 4.35, .89, .89)
@@ -786,7 +891,12 @@ function buildTrack(
       venue?.entries ?? (isRoadCourse ? [635, 1660, 3200, 4890, 5280] : [straight, half + straight])
   for (const s of brakingZones) strip(lockup, -width, width, 0.006, 0.006, 1, 1, s - 83, 130)
 
-  if (isRoadCourse) return roadSectors(ribbons)
+  if (isRoadCourse) {
+    const show = roadSectors(ribbons)
+    if (!carriageway.length) return show
+    const showAsphalt = roadSectors(carriageway, lanes)
+    return (camera: T.PerspectiveCamera) => { show(camera); showAsphalt(camera) }
+  }
   const steel = new T.MeshStandardMaterial({ color: 0x44484b, side: T.DoubleSide })
   for (const side of [1, -1]) {
     const e = side * width
@@ -813,9 +923,9 @@ function buildTrack(
   return () => {}
 }
 
-function roadSectors(ribbons: T.BufferGeometry[]) {
-  const steps = Math.ceil(lap / 1.35)
+function roadSectors(ribbons: T.BufferGeometry[], across = 1) {
   const source = ribbons[0].getIndex()!.array
+  const steps = source.length / (6 * across)
   const indices = new T.Uint16BufferAttribute(source.length, 1).setUsage(T.DynamicDrawUsage)
   for (const ribbon of ribbons) ribbon.setIndex(indices)
   const sectors: Array<{ bounds: T.Box3; chunk: typeof source; visible: boolean }> = []
@@ -827,9 +937,9 @@ function roadSectors(ribbons: T.BufferGeometry[]) {
     // the outside of guardrails where the surveyed track widens.
     for (const ribbon of ribbons) {
       const pos = ribbon.getAttribute('position')
-      for (let i = 2 * first; i < 2 * (end + 1); i++) bounds.expandByPoint(vertex.fromBufferAttribute(pos, i))
+      for (let i = (across+1)*first; i < (across+1)*(end+1); i++) bounds.expandByPoint(vertex.fromBufferAttribute(pos, i))
     }
-    sectors.push({ bounds, chunk: source.subarray(6 * first, 6 * end), visible: false })
+    sectors.push({ bounds, chunk: source.subarray(6 * across * first, 6 * across * end), visible: false })
   }
   const frustum = new T.Frustum(),
     clip = new T.Matrix4()
@@ -869,6 +979,28 @@ function wallMap(side: number, mask?: HTMLCanvasElement, venue?: Venue) {
       g.fillStyle = base
       g.fillRect(0, 0, 4096, 96)
       if (trackId === 'quays') {
+        // Recessed base, alternating quay colours and the iron lifting slots
+        // of the temporary concrete barriers. Keep the top free for reflectors.
+        g.fillStyle='#373d3d'
+        g.fillRect(0,79,4096,17)
+        g.fillStyle=side>0?'#473f3a':'#18454c'
+        g.fillRect(0,72,4096,9)
+        for (let x=0;x<4096;x+=256) {
+          g.fillStyle='#101718'
+          for(const k of [51,166]) g.fillRect(x+k,83,39,13)
+          g.fillStyle='#383d3f'
+          g.fillRect(x,0,4,96)
+          g.fillStyle='#f0ebe2'
+          g.fillRect(x+4,0,2,82)
+          if(x%1024===0) for(let j=0;j<4;j++){
+            g.save()
+            g.translate(x+81+j*34,44)
+            g.transform(1,0,-.38,1,0,0)
+            g.fillStyle=side>0?'#a64530':'#246168'
+            g.fillRect(0,-38,21,75)
+            g.restore()
+          }
+        }
         for (let x = 60; x < 4096; x += 512) {
           g.fillStyle = '#4e514f'
           g.fillRect(x, 13, 39, 17)

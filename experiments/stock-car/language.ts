@@ -143,7 +143,7 @@ const instructions = [
   'Drag to orbit. Scroll or pinch to zoom. A / D steer. H hides the interface. B changes the location. Choose Livery, then Paint. J starts Director. Click or press Esc to exit. K starts or saves a recording. Shift + K records one take. Turn sound on with M first for game audio. Shift + J exports at 24 fps with the Last Light score. Keep this tab visible. Esc cancels.',
   'Drive with W / S and A / D, the arrow keys or touch controls. C cycles cameras. R resets and Esc pauses. Press F1 for laps or F3 for gaps. Tap the timing panel to switch.',
   'G opens the garage. T selects a circuit. V opens the wind tunnel. L opens the Indianapolis LiDAR survey. Drag the shifter or press E to shift up and Q to shift down. X toggles automatic shifting. In closed cockpits, [ and ] change field of view, Page Up / Down adjusts seat height. Timing starts at the line. Hold W for assists on 15 circuits. Brake manually on the Test Oval.',
-  'Press B or use the pause menu to cycle sunset, clear skies, overcast and rain. Change graphics quality in the pause menu. Dynamic resolution adjusts rendering load while preserving timing.',
+  'Press B or use the pause menu to cycle through sunset, clear skies, overcast and rain. On Harbour Drive, choose Dynamic after Rain for a one-minute weather cycle. Change graphics quality in the pause menu. Dynamic resolution adjusts rendering load while preserving timing.',
   'Crash demo merges two cars into one corner. Watch the impact in slow motion and choose Replay to run it again.',
 ]
 export function bindLanguage() {
